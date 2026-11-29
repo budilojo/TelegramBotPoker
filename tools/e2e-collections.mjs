@@ -144,6 +144,7 @@ const colSent = (page, op) => page.sent.map((x) => { try { return JSON.parse(x);
 const text = (page, sel) => page.locator(sel).innerText();
 const shot = (page, name, tag) => page.screenshot({ path: path.join(SHOTS, `col-${tag}-${name}.png`) });
 const goSettings = async (page) => { await page.locator('.nav-tab[data-tab="settings"]').click(); await page.waitForSelector('h1:has-text("Профиль")'); };
+const pickGame = async (page, id) => { if (!await page.locator('[data-filter="game"]').count()) await page.locator('[data-act="filters"]').click(); await page.locator(`[data-filter="game"][data-value="${id}"]`).click(); };
 const openCollections = async (page) => { await goSettings(page); await page.locator('[data-entry="collections"]').click(); await page.waitForSelector('.col-show'); };
 
 /** Экран по размеру: нет горизонтального скролла, ничто не вылезает за край, зоны нажатия ≥ 44 (кроме текстовых ссылок). */
@@ -370,11 +371,11 @@ try {
     assert.match(await text(page, '.col-inventory'), /Классика/);
     assert.match(await text(page, '.col-inventory'), /Применится со следующей партии/);
     await shot(page, 'inventory-cards', tag);
-    await page.locator('[data-filter="game"]').selectOption('durak');
+    await pickGame(page, 'durak');
     await page.waitForSelector('.col-inv[data-slot="table"]');
     assert.equal(await page.locator('.col-inv.locked').count(), 0, 'чужих вещей в инвентаре нет');
     await fits(page, `инвентарь «Столы», ${tag}`);
-    await page.locator('[data-filter="game"]').selectOption('poker');
+    await pickGame(page, 'poker');
 
     // смена цвета: до ответа прежняя отметка, потом новая
     COL.hold = true;
@@ -407,7 +408,7 @@ try {
     await page.locator('.col-inv[data-item="graphit-cardback"]').getByRole('button', { name: 'Снять', exact: true }).click();
     await page.waitForFunction(() => document.querySelector('.col-inv[data-base] .col-badge'));
     assert.equal(COL.choice.cardback, null);
-    assert.match(await text(page, '.col-inv[data-base][data-slot="cardback"]'), /Базовое оформление/);
+    assert.match(await text(page, '.col-inv[data-base][data-slot="cardback"]'), /Классика/);
 
     /* --- нет связи: сервер рвёт сокет --- */
     for (const s of COL.sessions) void s;
@@ -453,7 +454,7 @@ try {
     assert.match(await text(page, '.col-empty'), /оно всегда доступно/);
     assert.equal(await page.locator('.col-inv[data-base].on').count(), SLOTS.length, 'все независимые базовые слоты показаны');
     await shot(page, 'inventory-empty', '360');
-    await page.getByRole('button', { name: 'Открыть коллекции' }).first().click();
+    await page.getByRole('button', { name: 'Перейти в каталог' }).click();
     await page.waitForSelector('.col-show');
     step('пустой инвентарь: база доступна, пояснение, переход в витрину');
 
@@ -505,8 +506,8 @@ try {
     COL.release();
     await page.waitForSelector('.col-recv');
     await page.getByRole('button', { name: 'Перейти в инвентарь' }).click();
-    await page.locator('[data-filter="game"]').selectOption('durak');
-    assert.equal(await page.locator('[data-filter="game"]').inputValue(), 'durak');
+    await pickGame(page, 'durak');
+    assert.equal(await page.locator('[data-filter="game"][aria-pressed="true"]').getAttribute('data-value'), 'durak');
     step('без прыжков: цвет, ожидание ответа, переходы по вкладкам');
     await page.close();
   }

@@ -6,7 +6,7 @@
  * Telegram — заглушка (bot/tg-stub.js): окно оплаты — подменённый `Telegram.WebApp.openInvoice`, сама «оплата» —
  * обновления pre_checkout_query и successful_payment, которые тест посылает серверу. Реальных счетов и звёзд нет.
  *
- * Путь: «Профиль» → «Коллекции» → стол → «Примерить» → назад → состав/цена/условия → «Купить за 100 ⭐» → окно →
+ * Путь: «Профиль» → «Коллекции» → стол → «Примерить» → назад → состав/цена/условия → «Купить за 100 ⭐» → окно подтверждения → окно оплаты →
  * «оплачено» в окне (вещи ещё НЕТ — «ждём подтверждения») → successful_payment → «Куплено» → надеть → выбор на сервере.
  * Ещё: отмена окна, «Мои покупки», «Поддержка», условия; режим off — входа нет.
  */
@@ -110,6 +110,7 @@ try {
     await page.waitForSelector('.col-show');
     assert.match(await page.locator('.col-show').innerText(), /Тестовая среда · звёзды ненастоящие/);
     for (const [item, price] of Object.entries(CONFIRMED)) {
+      assert.match(await page.locator(`.col-card[data-item="${item}"]`).innerText(), new RegExp(`${price} ⭐`), 'в сетке — цена сервера');
       await page.locator(`.col-card[data-item="${item}"]`).click();
       await page.waitForSelector('.col-item');
       assert.equal(await page.locator('[data-act="buy"]').innerText(), `Купить за ${price} ⭐`);
@@ -130,8 +131,21 @@ try {
     await shot(page, `pay-terms-${size[0]}.png`);
     step(`${size[0]} px: четыре подтверждённые цены; карточка — состав, цена 100 ⭐, условия и возврат видны до «Купить»`);
 
-    // Купить → окно оплаты. В окне «оплачено», но сервер ещё не подтвердил — вещи нет.
+    // «Купить» на карточке → окно подтверждения снизу; «Отмена» ничего не просит.
     await page.locator('[data-act="buy"]').click();
+    await page.waitForSelector('.col-sheet[role="dialog"]');
+    const sheet = await page.locator('.col-sheet').innerText();
+    for (const want of ['Подтвердите покупку', 'Стол «Графит»', '100 ⭐']) assert.ok(sheet.includes(want), `окно подтверждения: «${want}»`);
+    assert.equal(await page.evaluate(() => window.__invoices.length), 0, 'до подтверждения счёта нет');
+    await layoutOk(page, `${size[0]}: окно подтверждения`);
+    await shot(page, `pay-confirm-${size[0]}.png`);
+    await page.locator('[data-act="buy-cancel"]').click();
+    await page.waitForFunction(() => !document.querySelector('.col-sheet'));
+    assert.equal(await page.evaluate(() => window.__invoices.length), 0, '«Отмена» — без счёта');
+    assert.equal(S.app.store.pay.recentOrders(5).length, 0, '«Отмена» — без заказа');
+    // Купить → подтвердить → окно оплаты. В окне «оплачено», но сервер ещё не подтвердил — вещи нет.
+    await page.locator('[data-act="buy"]').click();
+    await page.locator('[data-act="buy-confirm"]').click();
     await page.waitForFunction(() => window.__invoices.length === 1);
     const url = await page.evaluate(() => window.__invoices[0].url);
     assert.match(url, /^https:\/\/t\.me\/\$/);
@@ -161,6 +175,7 @@ try {
     await page.getByRole('button', { name: 'К витрине' }).click();
     await page.locator('.col-card[data-item="graphit-cardback"]').click();
     await page.locator('[data-act="buy"]').click();
+    await page.locator('[data-act="buy-confirm"]').click();
     await page.waitForFunction(() => window.__invoices.length === 2);
     await page.evaluate(() => window.__invoices[1].cb('cancelled'));
     await page.waitForSelector('.col-pay-status.cancelled');

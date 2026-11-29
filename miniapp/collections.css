@@ -95,19 +95,60 @@
 .col-art.hero-bundle { width: min(100%, 320px); }
 
 /* ----------------------------------------------------------------- витрина */
-.col-grid { display: grid; grid-template-columns: 1fr; gap: var(--k-s12); }
+/* Сетка в две колонки и на 320 px: картинка — главное, под ней название, одна строка и статус. */
+.col-section { display: flex; flex-direction: column; gap: var(--k-s12); }
+.col-section + .col-section { margin-top: var(--k-s8); }
+.col-section-head { display: flex; align-items: center; justify-content: space-between; gap: var(--k-s8); min-width: 0; }
+.col-section-title { margin: 0; min-width: 0; font: var(--k-w-semibold) var(--k-fs-section)/var(--k-lh-section) var(--k-font); overflow-wrap: anywhere; }
+.col-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--k-s8); }
 .col-card {
-  display: flex; align-items: stretch; gap: var(--k-s12); text-align: left;
-  min-height: 96px; padding: var(--k-s12);
+  display: flex; flex-direction: column; align-items: stretch; gap: var(--k-s8); text-align: left;
+  min-width: 0; padding: var(--k-s8);
   background: var(--bg-surface); border: 1px solid var(--border-color); border-radius: var(--k-r-lg);
   width: 100%;
 }
 .col-card:active { background: var(--bg-elevated); }
-.col-card-art { flex: none; width: 72px; display: flex; align-items: center; }
-.col-card-art .col-art { width: 100%; --ratio: 1 / 1; }
-.col-card-body { display: flex; flex-direction: column; gap: var(--k-s4); min-width: 0; flex: 1; justify-content: center; align-items: flex-start; }
-.col-card-name { font: var(--k-w-semibold) var(--k-fs-component)/var(--k-lh-component) var(--k-font); overflow-wrap: anywhere; }
-.col-card-sub, .col-card-price { font: var(--k-w-regular) var(--k-fs-caption)/var(--k-lh-caption) var(--k-font); color: var(--text-secondary); }
+.col-card-art { display: flex; align-items: center; justify-content: center; aspect-ratio: 1 / 1; padding: var(--k-s8); background: var(--bg-main); border-radius: var(--k-r-md); overflow: hidden; }
+.col-card-art > .col-art { width: 100%; max-height: 100%; --ratio: 1 / 1; }
+.col-card-body { display: flex; flex-direction: column; gap: var(--k-s4); min-width: 0; flex: 1; align-items: flex-start; padding: 0 var(--k-s4) var(--k-s4); }
+.col-card-name { font: var(--k-w-semibold) var(--k-fs-secondary)/var(--k-lh-secondary) var(--k-font); overflow-wrap: break-word; min-width: 0; max-width: 100%; }
+.col-card-sub, .col-card-price { font: var(--k-w-regular) var(--k-fs-caption)/var(--k-lh-caption) var(--k-font); color: var(--text-secondary); overflow-wrap: anywhere; }
+.col-card .col-badge { margin-top: auto; max-width: 100%; padding-inline: var(--k-s8); overflow-wrap: anywhere; }
+.col-owner { color: var(--text-primary); }
+.col-show > .col-intro { flex-direction: row; flex-wrap: wrap; align-items: center; gap: var(--k-s8); }
+
+/* Шапка витрины: вкладки типа — строкой с подчёркиванием, «Фильтр» — одной кнопкой. */
+.col-chips.col-cats { gap: 0; border-bottom: 1px solid var(--border-color); }
+.col-cats .col-chip { border: 0; border-bottom: 2px solid transparent; border-radius: 0; background: transparent; padding-inline: var(--k-s12); }
+.col-cats .col-chip[aria-pressed="true"] { background: transparent; border-bottom-color: var(--text-primary); }
+.col-filterbar { display: flex; gap: var(--k-s8); flex-wrap: wrap; align-items: center; }
+.col-filter-toggle { max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+.col-filter-toggle[aria-expanded="true"] { border-color: var(--text-primary); color: var(--text-primary); }
+.col-filter-panel { display: flex; flex-direction: column; gap: var(--k-s8); padding: var(--k-s12); background: var(--bg-surface); border: 1px solid var(--border-color); border-radius: var(--k-r-lg); min-width: 0; }
+
+/* Карточка вещи: что это и где видно — строками, а не плашками. */
+.col-kind { flex-basis: 100%; margin: 0; font: var(--k-w-regular) var(--k-fs-secondary)/var(--k-lh-secondary) var(--k-font); color: var(--text-secondary); }
+.col-facts-list { margin: 0; display: flex; flex-direction: column; gap: var(--k-s8); padding: var(--k-s12) var(--k-s16); background: var(--bg-surface); border: 1px solid var(--border-color); border-radius: var(--k-r-lg); }
+.col-fact { display: flex; gap: var(--k-s12); justify-content: space-between; min-width: 0; font: var(--k-w-regular) var(--k-fs-secondary)/var(--k-lh-secondary) var(--k-font); }
+.col-fact dt { color: var(--text-secondary); flex: none; }
+.col-fact dd { margin: 0; text-align: right; min-width: 0; overflow-wrap: anywhere; }
+.col-owned-src { font-weight: var(--k-w-regular); color: var(--text-secondary); }
+
+/* Окно подтверждения покупки — снизу, поверх карточки. Плоско, без тени: фон-затемнение и линия. */
+.col-sheet-layer { position: fixed; inset: 0; z-index: 70; display: flex; flex-direction: column; justify-content: flex-end; }
+.col-sheet-backdrop { position: absolute; inset: 0; background: color-mix(in srgb, var(--bg-main) 72%, transparent); }
+.col-sheet {
+  position: relative; display: flex; flex-direction: column; align-items: center; gap: var(--k-s12);
+  width: 100%; max-width: 520px; margin: 0 auto; text-align: center;
+  padding: var(--k-s24) var(--k-s16) calc(var(--k-s16) + env(safe-area-inset-bottom, 0px));
+  background: var(--bg-surface); border-top: var(--k-sheet-line); border-radius: var(--k-r-sheet) var(--k-r-sheet) 0 0;
+}
+.col-sheet-title { margin: 0; font: var(--k-w-semibold) var(--k-fs-section)/var(--k-lh-section) var(--k-font); }
+.col-sheet-art { width: 128px; }
+.col-sheet-art .col-art { --ratio: 1 / 1; }
+.col-sheet-name { margin: 0; font: var(--k-w-semibold) var(--k-fs-component)/var(--k-lh-component) var(--k-font); overflow-wrap: anywhere; }
+.col-sheet-price { margin: 0; font: var(--k-w-semibold) var(--k-fs-num)/var(--k-lh-num) var(--k-font); }
+.col-sheet-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--k-s8); width: 100%; }
 
 /* ---------------------------------------------------------- цвет и галочка */
 .col-swatches { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--k-s8); }
@@ -189,7 +230,10 @@
 .col-inv.on { border: 2px solid var(--text-primary); padding: 11px; }
 .col-inv-head { display: flex; align-items: center; gap: var(--k-s12); min-width: 0; }
 .col-inv-title { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: var(--k-s4); }
-.col-inv-art { flex: none; width: 64px; }
+.col-inv-art { flex: none; width: 96px; padding: 0; border-radius: var(--k-r-md); }
+.col-inv-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--k-s8); }
+.col-inv-base { min-width: 0; }
+.col-inv-base .col-inv-name { font-size: var(--k-fs-secondary); line-height: var(--k-lh-secondary); }
 .col-inv-art .col-art { --ratio: 5 / 7; }
 .col-inv-body { min-width: 0; display: flex; flex-direction: column; gap: var(--k-s8); align-items: stretch; }
 .col-inv-body .col-btn, .col-inv-body .col-swatches { width: 100%; }
@@ -208,12 +252,6 @@
 .col-entry { width: 100%; text-align: left; color: var(--text-primary); font-family: var(--k-font); }
 .col-entry-go { font-size: var(--k-fs-section); color: var(--text-secondary); }
 
-@media (min-width: 400px) {
-  .col-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .col-grid .col-card { flex-direction: column; }
-  .col-grid .col-card-art { width: 100%; justify-content: center; }
-  .col-grid .col-card-art > .col-art { width: 96px; }
-}
 @media (prefers-reduced-motion: reduce) {
   .col-root *, .col-root *::before, .col-root *::after { transition: none !important; animation: none !important; }
 }
@@ -275,7 +313,8 @@
 .col-return .col-btn { width: 100%; }
 .col-navigation { flex: none; }
 .col-hero > .col-art:not(.hero-card):not(.hero-frame) { width: min(100%, 320px); }
-.col-inv.on { padding: var(--k-s12); border-width: 1px; }
+.col-inv.on { padding: 11px; border: 2px solid var(--text-primary); }
+.col-inv-base.on { padding: var(--k-s12); border: 1px solid var(--border-color); }
 .col-inv-art .col-art { --ratio: 1 / 1; }
 
 /* Fitting samples use catalog art on public, static sample content. Never the active room. */

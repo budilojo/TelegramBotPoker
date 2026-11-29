@@ -51,11 +51,12 @@ async function layout(p, label) {
   }));
   assert.deepEqual(offScale, [], `${label}: design tokens, flat UI`);
 }
+/** Вкладка типа — сразу; игра и коллекция — в панели «Фильтр» (раскрываем, если свёрнута). */
 async function select(p, key, val) {
-  const filter = p.locator(`[data-filter="${key}"]`);
-  if (key === 'game') await filter.selectOption(val);
-  else await filter.and(p.locator(`[data-value="${val}"]`)).click();
+  if (key !== 'category' && !await p.locator(`[data-filter="${key}"]`).count()) await p.locator('[data-act="filters"]').click();
+  await p.locator(`[data-filter="${key}"][data-value="${val}"]`).click();
 }
+const pressed = (p, key) => p.locator(`[data-filter="${key}"][aria-pressed="true"]`).getAttribute('data-value');
 async function tab(p, name) { await p.locator('.col-controls').getByRole('button', { name, exact: true }).click(); }
 async function card(p, id) { await p.locator(`.col-card[data-item="${id}"]`).click(); await p.waitForSelector('.col-item'); }
 try {
@@ -69,9 +70,15 @@ try {
    await p.locator('.nav-tab[data-tab="shop"]').click(); await p.waitForSelector('.col-show');
    assert.equal(await p.locator('.col-card').count(), ITEMS.length); assert.equal(await p.locator('.col-root .nav-tab').count(), 4);
    assert.equal(await p.locator('.nav-tab[data-tab="shop"]').getAttribute('aria-current'), 'page');
-   assert.match(await p.locator('.col-show').innerText(), /Доступ владельца/);
-   assert.equal(await p.locator('[data-result-count]').count(), 1, 'catalog count uses its own attribute');
-   assert.equal(await p.locator('[data-result-count]').innerText(), `Найдено: ${ITEMS.length}`, 'catalog count is not a clock');
+   // Владельцу — небольшая метка; служебных строк («Найдено», «Цена не утверждена») в витрине нет.
+   assert.equal(await p.locator('.col-show .col-owner').innerText(), 'Владелец');
+   assert.doesNotMatch(await p.locator('.col-show').innerText(), /Найдено|Цена не утверждена|Можно примерить|Доступ владельца/);
+   assert.equal(await p.locator('.col-section').count(), 7, 'коллекции — заголовками секций');
+   // Сетка в две колонки и на 320 px: у двух соседних карточек один верх и разный левый край.
+   const [c1, c2] = await p.locator('.col-card').evaluateAll(els => els.slice(0, 2).map(e => e.getBoundingClientRect().toJSON()));
+   assert.ok(Math.abs(c1.top - c2.top) < 1 && c2.left > c1.right, 'две колонки');
+   assert.ok(await p.locator('.col-card-art').first().evaluate(e => e.getBoundingClientRect().width) >= 120, 'крупное превью');
+   assert.equal(await p.locator('[data-filter="game"]').count(), 0, 'игра и коллекция — в свёрнутом «Фильтре»');
    assert.equal(await p.locator('.col-bundle-mini').count(), 6, 'six bundles use small asset compositions');
    assert.equal(await p.locator('.col-bundle-mini > .col-art').count(), 54, 'nine small items in every bundle');
    assert.deepEqual(host.requests.filter(src => /v2-art\/.*-preview.svg$/.test(src)), [], 'catalog never fetches detailed previews, including bundles');
@@ -85,21 +92,31 @@ try {
    await p.getByRole('button', { name: 'Примерить', exact: true }).click(); await p.waitForSelector('[data-sample="chess"]');
    assert.equal(await p.locator('.col-sample-grid img').count(), 32); await layout(p, 'fitting'); await shot(p, `fitting-${width}`);
    await back(p); await p.waitForSelector('.col-item'); await back(p); await p.waitForSelector('.col-show');
-   assert.equal(await p.locator('[data-filter="collection"][aria-pressed="true"]').getAttribute('data-value'), 'sever');
+   assert.equal(await pressed(p, 'collection'), 'sever');
    assert.equal(new URL(p.url()).searchParams.get('shopCategory'), 'sever');
-   assert.equal(await p.locator('[data-filter="game"]').inputValue(), 'chess');
+   assert.equal(await pressed(p, 'game'), 'chess');
+   assert.match(await p.locator('[data-act="filters"]').innerText(), /Фильтр · Шахматы · Север/);
    assert.equal(await p.evaluate(() => document.activeElement.dataset.item), 'sever-chess-board');
    await p.reload();
    await p.locator('.nav-tab[data-tab="shop"]').click();
    await p.waitForSelector('.col-show');
    assert.equal(await p.locator('.col-card').count(), 1, 'URL restored the filters after reload');
+   assert.equal(await p.locator('[data-act="filters"]').getAttribute('aria-expanded'), 'true', 'фильтры из адреса — панель раскрыта');
    assert.deepEqual(await p.locator('[data-chips="collection"] button').allTextContents(),
-     ['Все', 'Север', 'Обсидиан', 'Чертёж', 'Терракота', 'Орбита', 'Фарфор', 'Талисманы']);
-   await select(p, 'collection', 'talismans');
-   assert.equal(await p.locator('[data-result-count]').innerText(), 'Найдено: 0');
-   await select(p, 'game', ''); await select(p, 'category', '');
+     ['Все', 'Север', 'Обсидиан', 'Чертёж', 'Терракота', 'Орбита', 'Фарфор']);
+   assert.deepEqual(await p.locator('[data-chips="category"] button').allTextContents(),
+     ['Все', 'Карты', 'Столы', 'Доски', 'Профиль', 'Талисманы', 'Наборы']);
+   await select(p, 'category', 'talismans');
+   assert.equal(await p.locator('.col-card').count(), 0, 'talismans are not chess boards');
+   assert.match(await p.locator('.col-empty').innerText(), /Здесь пока ничего нет/);
+   await select(p, 'game', ''); await select(p, 'collection', '');
    assert.equal(await p.locator('.col-card').count(), 12, 'two talismans per collection');
-   await select(p, 'collection', '');
+   await select(p, 'category', '');
+   // «Только эта» в заголовке секции — тот же фильтр коллекции.
+   await p.locator('.col-section[data-section="obsidian"] [data-act="only-collection"]').click();
+   assert.equal(await p.locator('.col-card').count(), 12); assert.equal(new URL(p.url()).searchParams.get('shopCategory'), 'obsidian');
+   await p.locator('[data-act="only-collection"]').click();
+   assert.equal(await p.locator('.col-card').count(), ITEMS.length);
    await p.locator('.col-scroll').evaluate(e => e.scrollTop = 1100);
    const chosen = p.locator('.col-card[data-item="obsidian-frame"]'); await chosen.scrollIntoViewIfNeeded();
    const scroll = await p.locator('.col-scroll').evaluate(e => e.scrollTop); await chosen.click(); await back(p);
@@ -130,6 +147,7 @@ try {
    await p.getByRole('button', { name: 'Надеть', exact: true }).click(); await p.getByRole('button', { name: 'Надето', exact: true }).waitFor();
    await back(p); await tab(p, 'Мои вещи'); await select(p, 'game', 'chess');
    assert.match(await p.locator('.col-inventory').innerText(), /Надето сейчас/); assert.match(await p.locator('.col-inventory').innerText(), /Доступ владельца/);
+   assert.equal(await p.locator('.col-inv.on[data-item="sever-frame"] .col-badge').innerText(), '✓ Надето', 'надетое заметно');
    await layout(p, 'inventory'); await shot(p, `inventory-${width}`);
    await p.locator('.nav-tab[data-tab="rating"]').click(); await p.waitForSelector('.ranked'); assert.match(await p.locator('.ranked').innerText(), /скоро/i);
    await p.locator('.nav-tab[data-tab="shop"]').click(); await tab(p, 'Каталог');
@@ -156,13 +174,17 @@ try {
    // Ordinary visitor: public preview off, neither equip nor buy, empty inventory.
    await b.locator('.nav-tab[data-tab="shop"]').click(); await b.waitForSelector('.col-show'); await card(b, 'sever-frame');
    assert.equal(await b.getByRole('button', { name: 'Надеть', exact: true }).count(), 0); assert.equal(await b.locator('[data-act="buy"]').count(), 0);
-   assert.match(await b.locator('.col-item').innerText(), /Цена не утверждена/);
+   assert.doesNotMatch(await b.locator('.col-item').innerText(), /Цена не утверждена|⭐/, 'закрытые продажи: ни цены, ни служебной строки');
+   assert.match(await b.locator('.col-item').innerText(), /Покупки пока закрыты/);
+   assert.equal(await b.locator('.col-item .col-btn.primary').innerText(), 'Примерить', 'одна главная кнопка');
+   assert.equal(await b.locator('.col-item .col-btn.primary').count(), 1);
    const before = t.app.store.collChoices(B.id), sent = await b.evaluate(() => window.__sent.length);
    await b.getByRole('button', { name: 'Примерить', exact: true }).click(); await b.waitForSelector('.col-sample-profile');
    await b.getByRole('combobox', { name: 'Игра для примерки' }).selectOption('nardy');
    assert.deepEqual(await b.evaluate(n => window.__sent.slice(n), sent), [], 'fitting sends nothing');
    assert.deepEqual(t.app.store.collChoices(B.id), before); assert.deepEqual(t.app.collections.ownedItems(B.id), []);
    await back(b); await back(b); await tab(b, 'Мои вещи'); assert.match(await b.locator('.col-inventory').innerText(), /Пока у вас только базовое/);
+   assert.equal(await b.getByRole('button', { name: 'Перейти в каталог', exact: true }).count(), 1, 'пустое состояние ведёт в каталог');
    await shot(b, `empty-${width}`); await layout(b, 'empty');
    // Legacy/programmatic item entry still opens new store; broken image remembers fallback across redraw.
    await b.evaluate(async () => (await import('/collections/index.js')).close());
@@ -177,6 +199,12 @@ try {
    await b.waitForTimeout(100);
    assert.equal(failedRequests, 1, 'failed image never retries on redraw');
    assert.equal(await b.locator('[data-art="sever-cardback"] img').count(), 0);
+   // Failed avatar frame: the classic avatar stays clean, no extra diamond mark over the face.
+   await b.evaluate(async () => (await import('/collections/index.js')).close());
+   await b.route('**/sever-frame.webp', r => r.fulfill({ status: 404, body: '' }));
+   await b.evaluate(async () => (await import('/collections/index.js')).open({ name: 'fit', id: 'sever-frame' }));
+   await b.waitForSelector('.col-sample-avatar [data-art="sever-frame"].fallback');
+   assert.equal(await b.locator('.col-sample-avatar .col-art-base:visible').count(), 0, 'failed frame leaves the classic avatar without a mark');
    await b.evaluate(async () => (await import('/collections/index.js')).close());
    await b.evaluate(async () => (await import('/collections/index.js')).open({ name: 'item', id: 'unknown-id' })); assert.match(await b.locator('.col-empty').innerText(), /Такого предмета нет/);
    if (!teeth) {
@@ -217,7 +245,7 @@ try {
    await p.getByRole('button', { name: 'Меню', exact: true }).click(); await p.locator('[data-act="shop"]').click(); await p.waitForSelector('.col-show');
    await p.evaluate(async () => (await import('/chat.js')).placeFab());
    assert.deepEqual(await p.locator('.chat-fab').boundingBox(), dock, 'shop must not reposition chat through inert game content');
-   await p.locator('[data-filter="game"]').selectOption(g.id); await select(p, 'collection', 'sever'); await select(p, 'category', 'profile');
+   await select(p, 'game', g.id); await select(p, 'collection', 'sever'); await select(p, 'category', 'profile');
    t.app.collections.limits.clear(); await card(p, 'sever-frame'); await p.getByRole('button', { name: 'Надеть', exact: true }).click(); await p.getByRole('button', { name: 'Надето', exact: true }).waitFor();
    assert.match(await p.locator('.col-item').innerText(), /Применится со следующей партии/); await back(p);
    const slot = ['poker', 'durak'].includes(g.id) ? 'table' : g.id === 'colors' ? 'unoq-cardback' : g.id === 'battleship' ? 'battleship-panel' : `${g.id}-board`;

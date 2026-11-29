@@ -15,7 +15,7 @@ import { itemById, itemsOfBundle } from './catalog.js';
 import { GAMES, CATEGORIES, COLLECTION_FILTERS } from './shop-model.js';
 import * as nav from '../nav.js';
 import { renderShowcase } from './showcase.js';
-import { renderItem, itemTitle, btn } from './item.js';
+import { renderItem, itemTitle, btn, thumb } from './item.js';
 import { renderFitting } from './fitting.js';
 import { renderInventory } from './inventory.js';
 import { renderReceive } from './receive.js';
@@ -42,6 +42,7 @@ let wasVisible = false;
 let wasShopEnabled = false;
 let talismanHidden = false;
 let entryChecked = false;
+let filtersOpen = false; // панель «Фильтр» раскрыта (только у себя, в URL не пишется)
 const FILTERS = {
   game: ['shopGame', GAMES],
   category: ['shopType', CATEGORIES],
@@ -98,6 +99,19 @@ const ctx = () => ({
   color: colorOf,
   setColor: (id, c) => { colors[id] = c; draw(false); },
   grant: (id) => { if (store.grant(id)) awaiting = id; },
+  thumb: (id) => thumb(h, id, colorOf(id)),
+  trap: trapFocus,
+  // Окно подтверждения покупки: только экран. Счёт просит pay.buy из кнопки окна, право выдаёт сервер.
+  askBuy: (id) => {
+    stack.at(-1).confirm = id; draw(false);
+    root.scroll.querySelector('.col-sheet [data-act="buy-cancel"]')?.focus({ preventScroll: true });
+  },
+  cancelBuy: (redraw = true) => {
+    delete stack.at(-1).confirm;
+    if (!redraw) return;
+    draw(false);
+    root.scroll.querySelector('[data-act="buy"]')?.focus({ preventScroll: true });
+  },
 });
 
 export function back() {
@@ -119,25 +133,36 @@ function build() {
   root = { el, title, back: backBtn, scroll, foot, returning, navigation };
 }
 
+/**
+ * Шапка витрины: вкладки типа вещей (главное), под ними одна кнопка «Фильтр» — игра и коллекция.
+ * Фильтр по коллекции живёт и в самой сетке: заголовки секций (showcase.js).
+ */
 function shopControls(c) {
   const { snap } = c;
-  const select = (key, title, options) => h('label.col-filter', h('span', title), h('select', {
-    'aria-label': title, 'data-filter': key, onchange: e => c.setFilters({ [key]: e.target.value }),
-  }, options.map(([id, text]) => h('option', { value: id, selected: filters[key] === id }, text))));
-  const chips = (key, title, options) => h('div.col-chips', { role: 'group', 'aria-label': title, 'data-chips': key },
+  const showcase = c.route.name === 'showcase';
+  const chips = (key, title, options, cls = '') => h(`div.col-chips${cls}`, { role: 'group', 'aria-label': title, 'data-chips': key },
     options.map(([id, text]) => h('button.col-chip', {
       type: 'button', 'data-filter': key, 'data-value': id, 'aria-pressed': String(filters[key] === id),
       onclick: () => c.setFilters({ [key]: id }),
     }, text)));
+  const active = ['game', ...(showcase ? ['collection'] : [])].filter(k => filters[k]);
+  const summary = active.map(k => FILTERS[k][1].find(([id]) => id === filters[k])?.[1]).filter(Boolean).join(' · ');
   return h('div.col-controls',
     snap.shopEnabled ? h('div.col-tabs', { 'aria-label': 'Магазин' }, [['showcase', 'Каталог'], ['inventory', 'Мои вещи']].map(([name, title]) => h('button.col-tab', {
       type: 'button', 'aria-pressed': String(c.route.name === name), onclick: () => {
         savePosition(); positions.set(c.route.name, c.route.scroll || 0); stack = [{ name, scroll: positions.get(name) || 0 }]; draw(true);
       },
     }, title))) : null,
-    c.route.name === 'showcase' ? chips('collection', 'Коллекция', COLLECTION_FILTERS) : null,
-    select('game', 'Игра', [['', 'Все игры'], ...GAMES]),
-    c.route.name === 'showcase' ? chips('category', 'Тип предмета', [['', 'Все типы'], ...CATEGORIES]) : null,
+    showcase ? chips('category', 'Тип вещи', [['', 'Все'], ...CATEGORIES], '.col-cats') : null,
+    h('div.col-filterbar',
+      h('button.col-chip.col-filter-toggle', {
+        type: 'button', 'data-act': 'filters', 'aria-expanded': String(filtersOpen), 'aria-controls': 'col-filter-panel',
+        onclick: () => { filtersOpen = !filtersOpen; draw(false); },
+      }, active.length ? `Фильтр · ${summary}` : 'Фильтр'),
+      active.length ? h('button.col-chip.col-filter-reset', { type: 'button', 'data-act': 'filters-reset', onclick: () => c.setFilters(Object.fromEntries(active.map(k => [k, '']))) }, 'Сбросить') : null),
+    filtersOpen ? h('div.col-filter-panel', { id: 'col-filter-panel' },
+      h('p.col-cap', 'Игра'), chips('game', 'Игра', [['', 'Все игры'], ...GAMES]),
+      showcase ? h('p.col-cap', 'Коллекция') : null, showcase ? chips('collection', 'Коллекция', COLLECTION_FILTERS) : null) : null,
     !snap.visible && snap.loaded ? h('p.col-note', 'Магазин на этом сервере недоступен. Переоткройте Mini App или повторите позже.') : null);
 }
 
@@ -191,7 +216,7 @@ function draw(routeChanged) {
   const key = `${r.name}|${r.id || ''}|${r.tab || ''}`;
   const previousScroll = root.scroll.scrollTop;
   const focused = document.activeElement;
-  const control = focused?.closest('[data-filter],.col-tab,.col-btn,.col-back');
+  const control = focused?.closest('[data-filter],.col-tab,.col-btn,.col-back,.col-chip');
   const controlKey = control?.dataset.filter;
   const controlValue = control?.dataset.value;
   const controlText = control?.textContent;
@@ -288,6 +313,7 @@ pay.subscribe(onPay);
 export function open(route = null) {
   if (root || (!store.shopEnabled && route?.name !== 'inventory')) return false;
   filters = filtersFromUrl();
+  filtersOpen = !!(filters.game || filters.collection);
   const base = store.shopEnabled ? 'showcase' : 'inventory';
   stack = [{ name: base, scroll: positions.get(base) || 0 }];
   // Old entry points may still supply an item or inventory route; unknown ids get a readable empty screen.

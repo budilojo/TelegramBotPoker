@@ -103,8 +103,11 @@ export function extraScenes({ app, scene, table, play, durak, deck6, R, D, shuff
   } });
   scene('x05ж-shop-empty-filter', null, 101, { ...hubStart, run: async (page) => {
     await shop(page);
-    await page.locator('[data-filter="collection"][data-value="talismans"]').click();
-    await page.locator('[data-filter="game"]').selectOption('chess');
+    // Пустая вкладка: талисманов для шахмат нет (вкладка типа + «Фильтр» → игра).
+    await page.locator('[data-filter="category"][data-value="talismans"]').click();
+    await page.locator('[data-act="filters"]').click();
+    await page.locator('[data-filter="game"][data-value="chess"]').click();
+    await page.waitForSelector('.col-show .col-empty');
   } });
 
   /* ------------------------------------------------ покер на восемь с огромными числами */

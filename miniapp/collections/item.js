@@ -8,7 +8,7 @@
 import { COLORS, COLLECTION, BASE, itemById, itemsOfBundle } from './catalog.js';
 import { artImg, itemArt } from './art.js';
 import { DEMO_NOTE } from './state.js';
-import { buyBlock } from './purchase.js';
+import { buyBlock, confirmSheet } from './purchase.js';
 import { gameNames, personal, sourceText } from './shop-model.js';
 export { DEMO_NOTE };
 export const SLOT_TABS = [['cardback', 'Карты'], ['table', 'Столы'], ['profile', 'Профиль'], ['frame', 'Рамки'], ['badge', 'Значки'], ['chess-board', 'Шахматы'], ['checkers-board', 'Шашки'], ['nardy-board', 'Нарды'], ['battleship-panel', 'Морской бой'], ['unoq-cardback', 'UNOQ'], ['talisman', 'Талисманы']];
@@ -32,31 +32,36 @@ export const WHEN = {
 export const slotTitle = (slot) => SLOT_TABS.find(([s]) => s === slot)?.[1] || '';
 export const itemTitle = (id) => itemById(id)?.title || id;
 
-/** Короткая вещь: «99 Stars · демонстрационная цена». Цена из каталога, ничего не придумываем. */
-export const priceNote = (it) => it.price === null ? 'Цена не утверждена' : `${it.price} Stars · цена демонстрационная`;
+/** Только демо: «99 Stars · цена демонстрационная». Цены нет — строки нет (ничего не придумываем). */
+export const priceNote = (it) => it.price == null ? '' : `${it.price} Stars · цена демонстрационная`;
+/** Цена в звёздах с точками: 1.000 ⭐. */
+export const starsText = (n) => `${String(n).replace(/\B(?=(\d{3})+(?!\d))/g, '.')} ⭐`;
+/** Цена сервера, только если продажи открыты; иначе null — показываем «Скоро». */
+export const openPrice = (snap, id) => (snap.shop?.open && snap.shop.offers?.[id]?.price) || null;
 
 /** Отметка состояния предмета для витрины и карточки. */
 export function stateOf(store, snap, id) {
   const it = itemById(id);
   if (!it) return { key: 'none', text: '' };
+  // Продажи закрыты или цены нет — «Скоро»: ни цены, ни служебных пометок.
   const free = () => (snap.demo || !snap.shop ? { key: 'free', text: 'Доступно' }
-    : snap.shop.open && snap.shop.offers?.[id]?.price ? { key: 'free', text: `${snap.shop.offers[id].price} ⭐` } : { key: 'free', text: 'Можно примерить' });
+    : openPrice(snap, id) ? { key: 'free', text: starsText(openPrice(snap, id)) } : { key: 'free', text: 'Скоро' });
   if (it.kind === 'bundle') {
     const have = itemsOfBundle(id).filter((x) => snap.owned.includes(x)).length;
     const all = itemsOfBundle(id).length;
-    if (have === all) return { key: 'owned', text: 'В вашей коллекции' };
+    if (have === all) return { key: 'owned', text: 'В коллекции' };
     if (have > 0) return { key: 'partial', text: `${snap.demo ? 'Получено' : 'Есть'} ${have} из ${all}` };
     return free();
   }
   const c = snap.choice[it.slot];
-  if (snap.owned.includes(id) && c?.item === id) return snap.pending[it.slot] ? { key: 'pending', text: 'Применится со следующей партии' } : { key: 'applied', text: 'Применено' };
-  if (snap.owned.includes(id)) return { key: 'owned', text: 'В вашей коллекции' };
+  if (snap.owned.includes(id) && c?.item === id) return snap.pending[it.slot] ? { key: 'pending', text: 'Применится со следующей партии' } : { key: 'applied', text: 'Надето' };
+  if (snap.owned.includes(id)) return { key: 'owned', text: 'В коллекции' };
   return free();
 }
 
 /** Плашка-отметка. Значок в тексте — чтобы состояние не держалось на цвете. */
 export function badge(h, state) {
-  const mark = { owned: '✓ ', applied: '✓ ', pending: '◷ ', partial: '◐ ', free: '' }[state.key] || '';
+  const mark = { owned: '✓ ', applied: '✓ ', pending: '◷ ', partial: '◐ ' }[state.key] || '';
   return h(`span.col-badge.${state.key}`, mark + state.text);
 }
 
@@ -129,12 +134,13 @@ export function facts(h, id) {
   const it = itemById(id);
   if (!it) return null;
   const slot = it.kind === 'bundle' ? 'bundle' : it.slot;
+  const row = (term, text) => h('div.col-fact', h('dt', term), h('dd', text));
   return h('div.col-facts',
     h('p.col-purpose', it.description || PURPOSE[slot]),
-    h('div.col-tags',
-      h('span.col-tag', 'Пока работает приложение'),
-      h('span.col-tag', gameNames(it)),
-      it.collection ? null : h('span.col-tag', 'Все 4 цвета включены')));
+    h('dl.col-facts-list',
+      row('Где видно', gameNames(it)),
+      row('Срок', 'Пока работает приложение'),
+      it.collection ? null : row('Цвета', 'Все 4 цвета включены')));
 }
 
 export { BASE, COLLECTION };
@@ -160,10 +166,14 @@ export function renderItem(ctx) {
   const locked = snap.link !== 'ok' || !snap.visible;
 
   const actions = [];
-  actions.push(btn(h, { text: 'Примерить', cls: 'secondary', onClick: () => ctx.go({ name: 'fit', id }), disabled: locked && !snap.loaded }));
+  // Одна главная кнопка: своё — «Надеть», можно купить — кнопка покупки (purchase.js), иначе — «Примерить».
+  // Примерка ничего не отправляет и прав не даёт (fitting.js).
+  const buyable = !own && !snap.demo && !partial && !!openPrice(snap, id) && !itemsOfBundle(id).some((x) => snap.owned.includes(x));
+  const tryOn = btn(h, { text: 'Примерить', cls: own || buyable || snap.demo ? 'secondary' : 'primary', onClick: () => ctx.go({ name: 'fit', id }), disabled: locked && !snap.loaded });
+  if (!own && !buyable) actions.push(tryOn);
   if (own) {
-    actions.push(h('div.col-owned', { role: 'status' }, '✓ Уже в вашей коллекции'));
-    actions.push(h('p.col-note', sourceText(snap.sources[id] || (bundle ? snap.sources[it.includes[0]] : []))));
+    actions.push(h('p.col-owned', { role: 'status' }, '✓ Уже в вашей коллекции',
+      sourceText(snap.sources[id] || (bundle ? snap.sources[it.includes[0]] : [])) ? h('span.col-owned-src', ` · ${sourceText(snap.sources[id] || (bundle ? snap.sources[it.includes[0]] : []))}`) : null));
     if (!bundle) {
       const same = snap.choice[it.slot]?.item === id && snap.choice[it.slot]?.color === color;
       actions.push(btn(h, { text: same ? 'Надето' : 'Надеть', cls: 'primary', busy: snap.busy?.op === 'apply', disabled: locked || waiting || same || (!!it.collection && snap.v !== 2), onClick: () => store.apply(it.slot, id, color) }));
@@ -176,10 +186,12 @@ export function renderItem(ctx) {
       actions.push(btn(h, { text: applied ? 'Комплект надет' : 'Надеть комплект', cls: 'primary', disabled: locked || waiting || applied, onClick: () => store.applyBundle(id, color) }));
       if (applied) actions.push(h('p.col-note', { role: 'status' }, it.includes.some(x => snap.pending[itemById(x).slot]) ? 'Применится со следующей партии' : 'Комплект применён'));
     }
-    actions.push(btn(h, { text: 'Открыть в инвентаре', cls: 'secondary', onClick: () => ctx.go({ name: 'inventory', tab: bundle ? 'cardback' : it.slot }) }));
+    actions.push(tryOn);
+    actions.push(btn(h, { text: 'Открыть в «Моих вещах»', cls: 'ghost', onClick: () => ctx.go({ name: 'inventory', tab: bundle ? 'cardback' : it.slot }) }));
   } else if (!snap.demo) {
     // Магазин: состав, цена сервера и условия до кнопки покупки (purchase.js); без цены — без кнопки.
     actions.push(...buyBlock(ctx, it));
+    if (buyable) actions.push(tryOn);
   } else if (partial) {
     const miss = store.missing(id).map(itemTitle).join(', ');
     actions.push(h('p.col-note', { role: 'status' }, `Уже есть: ${itemsOfBundle(id).filter((x) => snap.owned.includes(x)).map(itemTitle).join(', ')}. Не хватает: ${miss}.`));
@@ -193,7 +205,8 @@ export function renderItem(ctx) {
   if (it.collection && snap.v !== 2) actions.push(h('p.col-note', { role: 'status' }, 'Сервер ещё не поддерживает эти вещи. Переоткройте Mini App после обновления.'));
   return h('div.col-item',
     h('div.col-hero', hero(h, id, color)),
-    h('div.col-titlebar', h('h2.col-name', it.title), h('span', { role: 'status', 'aria-live': 'polite' }, badge(h, st))),
+    h('div.col-titlebar', h('h2.col-name', it.title), h('span', { role: 'status', 'aria-live': 'polite' }, badge(h, st)),
+      h('p.col-kind', bundle ? `Набор · ${it.includes.length} ${it.includes.length === 3 ? 'вещи' : 'вещей'}` : slotTitle(it.slot))),
     facts(h, id),
     // Цвет: у комплекта его нет — у каждого предмета свой (внутри состава).
     bundle || it.collection ? null : h('section.col-block',
@@ -203,6 +216,7 @@ export function renderItem(ctx) {
     bundle ? h('section.col-block',
       h('h3.col-cap', 'Состав'),
       composition(h, snap, (x) => ctx.go({ name: 'item', id: x }), id)) : null,
-    snap.demo || it.collection ? h('p.col-price', priceNote(it)) : null,
-    h('div.col-actions', actions));
+    snap.demo && priceNote(it) ? h('p.col-price', priceNote(it)) : null,
+    h('div.col-actions', actions),
+    buyable && ctx.route.confirm === id ? confirmSheet(ctx, it, openPrice(snap, id)) : null);
 }

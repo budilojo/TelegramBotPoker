@@ -39,9 +39,10 @@ export function buyBlock(ctx, it) {
     h('p.col-price-line', h('span.col-price-big', stars(price)), shop.test ? h('span.col-tag', 'Тестовая среда') : null),
     h('div.col-doc-links', DOCS.slice(0, 2).map(([id, title]) => h('button.col-btn.ghost', { type: 'button', 'data-doc': id, onclick: () => ctx.go({ name: 'doc', id }) }, title))),
     h('p.col-note', `Нажимая «Купить», вы подтверждаете, что прочитали и принимаете Условия покупки версии ${shop.terms || '—'}.`),
+    // «Купить» открывает окно подтверждения снизу; счёт просит только кнопка в этом окне.
     h('button.col-btn.primary', {
       type: 'button', 'data-act': 'buy', disabled: busy || snap.link !== 'ok' ? true : null, 'aria-busy': mine && busy ? 'true' : null,
-      onclick: () => pay.buy(it.id),
+      onclick: () => ctx.askBuy(it.id),
     }, !mine || !busy ? `Купить за ${stars(price)}` : ph.name === 'asking' ? PAY_TEXT.asking : ph.name === 'invoice' ? 'Окно оплаты открыто' : 'Ждём подтверждения…'),
     h('p.col-note', `Оплата — окном Telegram. Условия версии ${shop.terms || '—'}.`)));
   if (mine && ph.name !== 'idle' && ph.name !== 'asking') {
@@ -52,6 +53,31 @@ export function buyBlock(ctx, it) {
       ph.name === 'confirming' && ph.slow ? h('button.col-btn.secondary', { type: 'button', onclick: () => ctx.go({ name: 'purchases' }) }, 'Поддержка') : null));
   }
   return out;
+}
+
+/**
+ * Окно подтверждения покупки (снизу): превью, название, цена сервера, условия, «Купить» / «Отмена».
+ * Ничего не решает само: «Купить» — тот же pay.buy, право выдаёт только сервер после оплаты.
+ */
+export function confirmSheet(ctx, it, price) {
+  const { h, snap, pay } = ctx;
+  const cancel = () => ctx.cancelBuy();
+  const sheet = h('div.col-sheet', {
+    role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'col-sheet-title',
+    onkeydown: (e) => { ctx.trap(e, sheet, cancel); e.stopPropagation(); },
+  },
+  h('h2.col-sheet-title', { id: 'col-sheet-title' }, 'Подтвердите покупку'),
+  h('div.col-sheet-art', ctx.thumb(it.id)),
+  h('p.col-sheet-name', it.title),
+  h('p.col-sheet-price', stars(price)),
+  h('p.col-note', `Только оформление. Оплата — окном Telegram. Условия покупки версии ${snap.shop?.terms || '—'}.`),
+  h('div.col-sheet-actions',
+    h('button.col-btn.secondary', { type: 'button', 'data-act': 'buy-cancel', onclick: cancel }, 'Отмена'),
+    h('button.col-btn.primary', {
+      type: 'button', 'data-act': 'buy-confirm', disabled: pay.busy() || snap.link !== 'ok' ? true : null,
+      onclick: () => { ctx.cancelBuy(false); pay.buy(it.id); },
+    }, 'Купить')));
+  return h('div.col-sheet-layer', h('div.col-sheet-backdrop', { onclick: cancel, 'aria-hidden': 'true' }), sheet);
 }
 
 /** «Мои покупки»: номер, вещь, сумма, дата, состояние; кнопка поддержки. */

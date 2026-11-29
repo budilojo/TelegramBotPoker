@@ -25,7 +25,7 @@ const empty = () => ({ v: 1, appearance: { frame: null, badge: null }, enabled: 
 export const SHOP_NOTE = {
   test: 'Тестовая среда · звёзды ненастоящие',
   open: 'Оформление за Stars · без игровых преимуществ',
-  closed: 'Ваши вещи · покупки пока закрыты',
+  closed: 'Примерять можно всё, покупки пока закрыты',
 };
 export const noteOf = (snap) => (snap.demo ? DEMO_NOTE : !snap.shop ? '' : snap.shop.test ? SHOP_NOTE.test : snap.shop.open ? SHOP_NOTE.open : SHOP_NOTE.closed);
 
