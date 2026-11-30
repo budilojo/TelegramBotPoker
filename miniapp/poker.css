@@ -121,7 +121,8 @@ body[data-screen='poker'] .pot { background: var(--k-surface); box-shadow: none;
   flex: none;
   width: var(--k-s16);
   height: var(--k-s16);
-  border: 2px dashed currentColor;
+  /* Сплошной кружок с серединой: пунктир читался как загрузка (U-11). */
+  border: 4px solid currentColor;
   border-radius: var(--k-r-pill);
   color: var(--k-text-2);
 }
@@ -206,6 +207,8 @@ body[data-screen='poker'] .amount-row {
   margin-top: var(--k-s12);
 }
 body[data-screen='poker'] .amount-step {
+  width: 100%;
+  height: var(--k-control-h);
   /* Удержание повторяет шаг: без двойного тапа-зума, выделения и системного меню */
   touch-action: manipulation;
   -webkit-user-select: none;
@@ -271,7 +274,7 @@ body[data-screen='poker'] .sheet-confirm {
   bottom: 0;
   z-index: 1;
   padding-top: var(--k-s8);
-  background: var(--k-bg);
+  background: var(--bg-surface); /* тем же цветом, что шторка: иначе под кнопкой полоса (U-10) */
 }
 
 /* ------------------------------------------------------------ вскрытие */

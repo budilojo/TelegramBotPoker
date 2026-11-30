@@ -297,6 +297,17 @@
 .cl-ev.a1 { opacity: 0.55; }
 .cl-ev.a2 { opacity: 0.3; }
 
+/* Низкий экран: места компактнее и по четыре в ряд — колода и сброс видны целиком (T-06, T-20). */
+@media (max-height: 700px) {
+  .cl-mid { min-height: 132px; }
+  .cl-felt:is([data-n='4'], [data-n='5'], [data-n='6'], [data-n='7']) .cl-seats { padding-top: var(--k-s4); gap: var(--k-s4); }
+  .cl-felt:is([data-n='4'], [data-n='5'], [data-n='6'], [data-n='7']) .cl-seat { flex-basis: 70px; gap: 2px; }
+  .cl-felt:is([data-n='4'], [data-n='5'], [data-n='6'], [data-n='7']) .cl-seat .av { width: 36px; height: 36px; font-size: var(--k-fs-secondary); }
+  .cl-felt:is([data-n='4'], [data-n='5'], [data-n='6'], [data-n='7']) .cl-plate { max-width: 70px; padding: 0 4px; }
+  .cl-events { min-height: 20px; padding-bottom: 4px; }
+  .cl-ev.a1, .cl-ev.a2 { display: none; }
+}
+
 /* ------------------------------------------------------------------ рука */
 
 .hero.cl-hero {
@@ -330,7 +341,10 @@
 
 .cl-fits {
   flex: none;
-  height: 26px;
+  height: 44px;
+  margin: -8px 0 -12px;
+  position: relative;
+  z-index: 3;
   padding: 0 10px;
   border-radius: var(--k-r-lg);
   border: 1px solid var(--border-color);
@@ -365,12 +379,13 @@
   margin: 0 auto;
   padding-right: calc(var(--cw) * 0.1);
 }
-/* Перекрытие: до десяти карт веер влезает целиком, дальше сжимается — но не
-   теснее трети карты, иначе по ней не попасть пальцем. */
-.cl-card + .cl-card { margin-left: calc(var(--cw) * -0.42); }
-.cl-hand[data-n='11'] .cl-card + .cl-card,
-.cl-hand[data-n='12'] .cl-card + .cl-card { margin-left: calc(var(--cw) * -0.55); }
-.cl-fan .cl-card:nth-child(n + 13) { margin-left: calc(var(--cw) * -0.67); }
+/* Перекрытие считается из числа карт (--n), чтобы веер целиком стоял внутри панели (U-13); теснее
+   трети карты не сжимаем, иначе по ней не попасть пальцем, — тогда рука листается. */
+.cl-card + .cl-card {
+  margin-left: clamp(calc(var(--cw) * -0.67),
+    calc((min(100vw, 520px) - 48px - var(--cw) * 1.1) / (var(--n) - 1) - var(--cw)),
+    calc(var(--cw) * -0.42));
+}
 
 .cl-card {
   flex: none;
@@ -394,7 +409,8 @@
 /* Подходящую карту обводит зелёный: у карты свой светлый кант, и зелёное
    кольцо отделено им и от карты, и от руки (3.04 к поверхности). */
 .cl-card.up img { box-shadow: 0 0 0 2px var(--color-success); }
-.cl-card img.no { opacity: 0.55; }
+/* Приглушаем яркостью, а не прозрачностью: сквозь прозрачную карту просвечивали цифры соседней (U-13). */
+.cl-card img.no { filter: brightness(0.55); }
 /* Не ваш ход — не поднята ни одна, и вся рука чуть приглушена. Это главный
    признак «сейчас не ты». */
 .cl-hero:not(.turn) .cl-fan { opacity: 0.78; }

@@ -104,6 +104,16 @@ for (const n of [2, 3, 5, 8]) {
   scenes.push({ name: 'big-hand', room, hero: '101', expect: { counter: true } });
 }
 
+// Обычная рука до десяти карт: веер целиком внутри панели, ничего не прокручивается и не срезано краем.
+{
+  const room = tableOf(5, 69);
+  giveTurnToHero(room);
+  room.deal.top = 'G5';
+  room.deal.color = 'G';
+  room.deal.hands['101'] = ['R1', 'Y2', 'B3', 'R7', 'Y8', 'B9', 'R2', 'G1', 'G7', 'G9'];
+  scenes.push({ name: 'ten-cards', room, hero: '101' });
+}
+
 // Накопление на куче: крупное «+4» поверх.
 {
   const room = tableOf(3, 64);
@@ -213,6 +223,23 @@ function probe() {
     pickBtns: n('.cl-pick-btn'),
     // Рука не должна вылезать за край экрана: она прокручивается, а страница — нет.
     handOverflow: hand ? Math.max(0, Math.round(fan.getBoundingClientRect().width - hand.clientWidth)) : 0,
+    // Крайние карты — внутри панели руки (по рамке самой руки, а не страницы).
+    cardsOut: (() => {
+      if (!hand) return 0;
+      const b = hand.getBoundingClientRect();
+      return [...document.querySelectorAll('.cl-card')].filter((c) => {
+        const r = c.getBoundingClientRect();
+        return r.left < b.left - 1 || r.right > b.right + 1;
+      }).length;
+    })(),
+    // Колода и сброс целиком на сукне: панель руки их не накрывает.
+    pilesCut: (() => {
+      const f = document.querySelector('.cl-felt')?.getBoundingClientRect();
+      if (!f) return 0;
+      return [...document.querySelectorAll('.cl-deck, .cl-pile')].filter((x) => x.getBoundingClientRect().bottom > f.bottom + 1).length;
+    })(),
+    // Приглушённая карта не прозрачная: сквозь неё не видно цифр соседней.
+    seeThrough: [...document.querySelectorAll('.cl-card img.no')].filter((x) => Number(getComputedStyle(x).opacity) < 1).length,
     pageOverflow: Math.max(0, document.documentElement.scrollWidth - innerWidth),
     brokenImgs: imgs.filter((im) => im.complete && im.naturalWidth === 0).length,
     loadedImgs: imgs.filter((im) => im.naturalWidth > 0).length,
@@ -284,6 +311,10 @@ for (const scene of scenes) {
       need(p.cards === scene.room.deal.hands[scene.hero].length, `${tag}: карт в руке ${p.cards}, а сдали ${scene.room.deal.hands[scene.hero].length}`);
       need(p.loadedImgs === p.cards, `${tag}: загрузилось ${p.loadedImgs} картинок из ${p.cards}`);
       need(p.seats === scene.room.deal.order.length - 1, `${tag}: мест ${p.seats}, а соперников ${scene.room.deal.order.length - 1}`);
+
+      if (p.cards <= 10) need(p.cardsOut === 0, `${tag}: карт за краем панели руки — ${p.cardsOut}`);
+      need(p.pilesCut === 0, `${tag}: колода или сброс ушли под панель руки (${p.pilesCut})`);
+      need(p.seeThrough === 0, `${tag}: приглушённые карты просвечивают (${p.seeThrough})`);
 
       // Подняты ровно те, что сервер назвал играбельными.
       const legal = C.legalFor(scene.room, scene.hero, { now: Date.now() });

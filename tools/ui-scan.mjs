@@ -115,7 +115,13 @@ const BREAKS = [
   { what: 'обрезанный заголовок', only: '^x03-', css: '.hub-head h1 { width: 40px !important; overflow: hidden !important; white-space: nowrap !important; }', types: ['clipped'] },
   { what: 'панель поверх действий', only: '^x03-', css: '.nav { position: fixed !important; inset: 0 !important; height: auto !important; background: #000 !important; z-index: 999 !important; }', types: ['covered-action', 'covered-text'] },
   { what: 'кнопка чата поверх игры', only: '^x07-chat$|^x08-', css: '.chat-fab { position: fixed !important; left: 0 !important; top: 0 !important; right: auto !important; bottom: auto !important; width: 320px !important; height: 568px !important; }', types: ['under-fab', 'covered-action', 'covered-text'] },
-  { what: 'название раздавлено соседом', only: '^x02-', css: '.lrow button { min-width: 230px !important; }', types: ['crushed'] },
+  { what: 'имя в итогах съедено числами', only: '^x06е-', css: '.res-row.gr > .n { max-width: 24px !important; }', types: ['crushed'] },
+  { what: 'кнопки «Вернуться к столу» сплющены', only: '^29в-', css: '.hub .back-to-table { flex: 0 1 24px !important; min-height: 0 !important; height: 24px !important; overflow: hidden !important; }', types: ['clipped', 'small-target', 'crushed'] },
+  { what: 'меню стола меньше 44 px', only: '^x06а-', css: '.icon-btn { width: 38px !important; height: 38px !important; }', types: ['small-target'] },
+  { what: '«Кто выиграл?» листается вбок', only: '^09-', css: '.pick-grid { grid-template-columns: 1fr 1fr !important; } .pick { overflow-wrap: normal !important; }', types: ['hscroll-box'] },
+  { what: 'лента ходов срезана вопросом соперника', only: '^33-chess-draw', css: '.ch.asking ~ .panel { display: grid !important; }', types: ['clipped'] },
+  { what: 'подпись кнопки в конце партии режется', only: '^53-battleship-over-win$', css: '.ch ~ .panel .k-btn { white-space: nowrap !important; font-size: 18px !important; overflow: hidden !important; }', types: ['cut-label', 'clipped'] },
+  { what: 'название раздавлено соседом', only: '^x02-', css: '.lrow { flex-wrap: nowrap !important; } .lrow > .lr-body { flex: 1 1 0 !important; } .lrow button { min-width: 230px !important; }', types: ['crushed'] },
 ];
 
 async function teeth() {

@@ -174,7 +174,7 @@ export function collect() {
  */
 export const ALLOW = [
   { types: ['small-target'], sel: /ch-sq|bs-cell|nd-pt|ck-sq/, why: 'клетки доски и пункты нард: 8–12 в ряд на 320 px по 44 px не помещаются — это игровое поле' },
-  { types: ['small-target', 'covered'], sel: /dk-card|cl-card/, why: 'веер карт в руке: карты нарочно перекрывают друг друга, открытая полоса и подъём карты — жест игры' },
+  { types: ['small-target', 'covered-action'], sel: /dk-card|cl-card/, why: 'веер карт в руке: карты нарочно перекрывают друг друга, открытая полоса и подъём карты — жест игры (что веер целиком внутри панели, проверяет npm run colors)' },
   { types: ['offscreen', 'out-of-parent'], sel: /dk-deck|dk-discard/, why: 'колода и бита нарочно подрезаны краем стола (это проверяет npm run layout)' },
   { types: ['offscreen'], sel: /dk-trump/, why: 'козырь под колодой у края стола — часть той же нарочно подрезанной колоды' },
   { types: ['text-overlap'], sel: /amount-sub/, why: 'шторка суммы прокручивается: подпись уходит под закреплённую кнопку' },

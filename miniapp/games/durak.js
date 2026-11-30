@@ -22,13 +22,14 @@ import {
 import { closeRankedLobby, dropItem } from '../drop.js';
 import { handTap, coverTargets, defendHint } from '../durak-tap.js';
 const DEFAULT_BACK = '/cards/back.svg';
-import { makeHolder, dressTable, placeDiamond, DURAK_AVOID, frameAvatar, nameWithMark, frameOf as frameLook, talismanImg } from '../collections/look-view.js';
+import { makeHolder, dressTable, placeDiamond, DURAK_AVOID, frameAvatar, nameWithMark, talismanImg } from '../collections/look-view.js';
 
 /* Оформление «Графит»: стол хоста — на всю партию; рамка и знак — только лобби и итоги. Рубашек у дурака нет. */
 const lookHolder = makeHolder();
 let look = null;
 import { net, bus, send } from '../net.js';
 import { avatarEl } from '../profile.js';
+import { placesOf, resultRow, gamesRu } from '../results.js';
 import { chatMenuItem } from '../chat.js';
 import { shopMenuItem } from '../collections/menu.js';
 
@@ -152,8 +153,8 @@ const withMark = (av, host) => {
 function notifyHint() {
   const s = state;
   if (s.me.notify || !s.bot) return null;
-  return h('div.hint', '🔔 Чтобы бот напомнил, когда ваш ход, а приложение закрыто, — ',
-    h('a', { href: '#', onclick: (e) => { e.preventDefault(); tg.openTelegramLink(`https://t.me/${s.bot}?start=notify`); } }, 'нажмите Start у бота'), '.');
+  return h('div.hint', '🔔 Чтобы бот напомнил, когда ваш ход, а приложение закрыто:',
+    h('a.notify-link', { href: '#', onclick: (e) => { e.preventDefault(); tg.openTelegramLink(`https://t.me/${s.bot}?start=notify`); } }, 'Нажмите Start у бота'));
 }
 
 /* ------------------------------------------------------------------ table */
@@ -755,19 +756,11 @@ const settleDiamond = () => {
 function renderResults() {
   const s = state;
   const rows = s.score.filter((r) => r.games > 0);
-  const dressed = rows.some((r) => frameLook(r.frame));
-  const person = (r) => {
-    const q = s.players.find((x) => x.name === r.name);
-    return frameAvatar(avatarEl({ name: r.name, hue: q?.hue ?? 0, avatar: q?.avatar ?? null }, 'gr-res-av'), r.frame);
-  };
+  const places = placesOf(rows, (a, b) => a.fool === b.fool && a.games === b.games);
   const box = h('div.lobby',
     h('div', h('h1', '🏁 Итоги'), h('div.sub', `Дурак · партий сыграно: ${s.history}${s.draws ? `, ничьих: ${s.draws}` : ''}`)),
     h('div.box', rows.length
-      ? rows.map((r, i) => h(`div.res-row${dressed ? '.gr' : ''}`,
-          dressed ? h('span.gr-res-who', person(r)) : null,
-          h('span.n', { 'aria-label': dressed ? r.name : null, title: dressed ? r.name : null }, i === 0 ? '🏆 ' : '', nameWithMark(r.name, r.frame, r.badge) ?? (dressed ? h('span.gr-nm-t', r.name) : r.name), r.isHost ? ' 👑' : '', r.kicked ? ' · удалён' : r.left ? ' · вышел' : ''),
-          h('span.s.num', `${r.games} ${r.games === 1 ? 'партия' : r.games < 5 ? 'партии' : 'партий'}`),
-          h(`span.pl.num.${r.fool ? 'down' : 'up'}`, `дурак ${r.fool}`)))
+      ? rows.map((r, i) => resultRow(s, r, { place: places[i], stat: gamesRu(r.games), value: `дураком: ${r.fool}`, tone: r.fool ? 'down' : 'up' }))
       : h('div.hint', 'Ни одной партии не сыграно.')),
     s.ranked ? backToHub(s) : null,
     h('div.hint', s.solo ? 'Игра с ботами — тренировка: в рейтинг не идёт.' : s.ranked ? 'Результат рейтингового стола' : 'Итоги бот отправил и в группу.'),

@@ -175,7 +175,7 @@
   padding: var(--k-s4) var(--k-s8);
   user-select: all;
 }
-.btn.small { height: 34px; font-size: var(--k-fs-secondary); padding: 0 var(--k-s16); border-radius: var(--k-r-md); flex-direction: row; }
+.btn.small { height: 44px; font-size: var(--k-fs-secondary); padding: 0 var(--k-s16); border-radius: var(--k-r-md); flex-direction: row; }
 
 /* Аудитории: число крупно, кто это — мелко под ним. */
 .chips { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--k-s8); }
@@ -218,7 +218,7 @@
 }
 .inp:focus { border-color: var(--accent); outline: none; }
 .inp.area { resize: vertical; min-height: 96px; line-height: 1.35; }
-.check { display: flex; align-items: center; gap: 9px; padding: 8px 0 2px; font-weight: 700; color: var(--text-2); }
+.check { display: flex; align-items: center; gap: 9px; min-height: 44px; font-weight: 700; color: var(--text-2); }
 .check input { width: 20px; height: 20px; accent-color: var(--accent); }
 .cast-btns { display: grid; grid-template-columns: 1fr 1fr; gap: var(--k-s8); }
 .sheet-row { display: grid; grid-template-columns: 1fr 1fr; gap: var(--k-s8); margin-top: var(--k-s12); }

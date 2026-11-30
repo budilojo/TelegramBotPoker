@@ -41,7 +41,6 @@ export function render() {
       ? h('button.k-btn.k-btn--primary.k-btn--block.solo-resume', { onclick: () => { haptic.tap(); send({ t: 'resume' }); } },
         `▶ Продолжить: ${s.resume.icon} ${s.resume.title}`)
       : null,
-    tournamentEntry(s),
     gameCatalog({
       games: s.games, key: 'solo', empty: 'Игр пока нет.',
       card: (g) => h(`button.game-card.g-${g.id}`, { onclick: () => openForm(g) },
@@ -51,6 +50,7 @@ export function render() {
           h('div.gc-blurb', soloOf(g.id).blurb || g.blurb)),
         h('span.gc-go', '›')),
     }),
+    tournamentEntry(s),
     s.groups
       ? null
       : h('div.hint', 'Для обычной игры с друзьями добавьте бота в группу и напишите там /game.'),

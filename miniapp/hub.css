@@ -239,7 +239,7 @@
    РЕЙТИНГ — список, своя строка снизу (её видно всегда) и карточка игрока.
    ========================================================================== */
 
-.rating .back-link { font-size: var(--k-fs-section); padding: 6px 12px; border-radius: var(--k-r-lg); background: var(--panel); border: 1px solid var(--line); align-self: flex-start; text-decoration: none; }
+.rating .back-link { min-height: var(--k-tap); min-width: var(--k-tap); font-size: var(--k-fs-section); padding: 6px 12px; border-radius: var(--k-r-lg); background: var(--panel); border: 1px solid var(--line); align-self: flex-start; text-decoration: none; }
 .rt-head { display: flex; align-items: center; gap: 10px; }
 .rt-head-cup { font-size: var(--k-fs-title); flex: none; }
 .rt-head h1 { font-size: var(--k-fs-num); letter-spacing: -0.02em; }
@@ -265,6 +265,7 @@
 .rt-chips { display: flex; gap: 8px; flex-wrap: wrap; }
 .rt-chips + .rt-chips { margin-top: -4px; }
 .rt-chip {
+  min-height: var(--k-tap);
   padding: var(--k-s8) var(--k-s16);
   border-radius: var(--k-r-pill);
   background: var(--panel);
@@ -273,8 +274,10 @@
   font-weight: 800;
   font-size: var(--k-fs-caption);
 }
-.rt-chip.on { background: var(--accent); border-color: transparent; color: var(--accent-ink); }
+/* Выбрано — светлой рамкой: зелёный оставлен действию (U-30). */
+.rt-chip.on { background: var(--panel-hi); border-color: var(--text); color: var(--text); }
 
+.rating > .btn.wide { flex: none; } /* колонка ужимала кнопку до 19 px (T-08) */
 .rt-list { display: flex; flex-direction: column; gap: 8px; }
 .rt-row {
   display: flex;
@@ -480,8 +483,15 @@
 .hub .gc-empty { text-align: center; }
 
 /* «Вернуться к столу»: первая кнопка экрана, пока человек сидит за столом группы. */
-.hub .back-to-table { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0; min-height: var(--k-tap); height: auto; padding-top: var(--k-s8); padding-bottom: var(--k-s8); margin-bottom: var(--k-s8); white-space: normal; text-align: center; }
+.hub .back-to-table { flex: none; /* колонка не ужимает кнопки, когда столов несколько (T-03) */ display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0; min-height: var(--k-tap); height: auto; padding-top: var(--k-s8); padding-bottom: var(--k-s8); margin-bottom: var(--k-s8); white-space: normal; text-align: center; }
 .hub .btt-sub { font: var(--k-w-regular) var(--k-fs-caption)/var(--k-lh-caption) var(--k-font); color: var(--k-on-green); }
+
+/* Строка стола на узком экране: название, хост и игроки целиком, кнопка — своей строкой во всю ширину (T-02, T-26). */
+@media (max-width: 430px) {
+  .hub .lrow { flex-wrap: wrap; }
+  .hub .lrow > .lr-body { flex: 999 1 160px; }
+  .hub .lrow > .btn.sm { flex: 1 0 auto; }
+}
 
 /* ---- Главная: «Стол группы» и крупные карточки игр (пакет 4, шаг O). Плоско, без свечения. */
 .hub .group-table { display: flex; align-items: center; gap: var(--k-s12); padding: var(--k-pad-y) var(--k-pad-x); background: var(--k-surface); border: 1px solid var(--k-green); border-radius: var(--k-r-lg); }

@@ -146,8 +146,8 @@ const withMark = (av, host) => {
 function notifyHint() {
   const s = state;
   if (s.me.notify || !s.bot) return null;
-  return h('div.hint', '🔔 Чтобы бот напомнил, когда ваш ход, а приложение закрыто, — ',
-    h('a', { href: '#', onclick: (e) => { e.preventDefault(); tg.openTelegramLink(`https://t.me/${s.bot}?start=notify`); } }, 'нажмите Start у бота'), '.');
+  return h('div.hint', '🔔 Чтобы бот напомнил, когда ваш ход, а приложение закрыто:',
+    h('a.notify-link', { href: '#', onclick: (e) => { e.preventDefault(); tg.openTelegramLink(`https://t.me/${s.bot}?start=notify`); } }, 'Нажмите Start у бота'));
 }
 
 function renderLobby() {

@@ -35,6 +35,7 @@ import {
 import { closeRankedLobby, dropItem } from '../drop.js';
 import { net, bus, send } from '../net.js';
 import { avatarEl } from '../profile.js';
+import { placesOf, resultRow, gamesRu } from '../results.js';
 import { chatMenuItem } from '../chat.js';
 import { shopMenuItem } from '../collections/menu.js';
 
@@ -179,8 +180,8 @@ const withMark = (av, host) => {
 function notifyHint() {
   const s = state;
   if (s.me.notify || !s.bot) return null;
-  return h('div.hint', '🔔 Чтобы бот напомнил, когда ваш ход, а приложение закрыто, — ',
-    h('a', { href: '#', onclick: (e) => { e.preventDefault(); tg.openTelegramLink(`https://t.me/${s.bot}?start=notify`); } }, 'нажмите Start у бота'), '.');
+  return h('div.hint', '🔔 Чтобы бот напомнил, когда ваш ход, а приложение закрыто:',
+    h('a.notify-link', { href: '#', onclick: (e) => { e.preventDefault(); tg.openTelegramLink(`https://t.me/${s.bot}?start=notify`); } }, 'Нажмите Start у бота'));
 }
 
 function renderLobby() {
@@ -623,6 +624,7 @@ function renderBattle() {
   const foe = 1 - me;
   const foeBoard = m.boards[foe];
   const myBoard = m.boards[me];
+  if (m.over) root.classList.add('over');
   root.append(
     playerBar(foe),
     boardEl({
@@ -697,7 +699,7 @@ function statusEl() {
   if (me == null) return h('div.ch-status', `Стреляет ${name(m.turn)}${last ? ` · ${name(last.by)}: ${lastText}` : ''}`);
   if (myTurn(s)) {
     const again = last && last.by === me && last.r !== 'miss' ? `${RESULT_RU[last.r][0].toUpperCase()}${RESULT_RU[last.r].slice(1)}! Стреляйте ещё · ` : '';
-    return h('div.ch-status.mine', again, pending != null ? 'Выстрел…' : 'Тап по клетке — выстрел');
+    return h('div.ch-status.mine', again, pending != null ? 'Выстрел…' : 'Ваш ход — нажмите на клетку');
   }
   return h('div.ch-status', `Стреляет соперник${last && last.by !== me ? ` · ${lastText}` : ''}`);
 }
@@ -719,8 +721,8 @@ function tapAim(c) {
 
 function overPanel() {
   const s = state;
-  const panel = h('div.panel');
-  if (s.canNext) panel.append(h('button.k-btn.k-btn--primary.k-btn--block', { onclick: () => { haptic.tap(); send({ t: 'next' }); } }, '▶ Ещё партия'));
+  const panel = h('div.panel.fin');
+  if (s.canNext) panel.append(h('button.k-btn.k-btn--primary.k-btn--block', { onclick: () => { haptic.tap(); send({ t: 'next' }); } }, 'Ещё партия'));
   if (s.canShare) panel.append(h('button.k-btn.k-btn--secondary.k-btn--block', { onclick: shareResult }, 'Поделиться'));
   if (s.me.isHost || s.me.seated) panel.append(h('button.k-btn.k-btn--secondary.k-btn--block', { onclick: confirmFinish }, 'Завершить'));
   return panel;
@@ -741,14 +743,11 @@ function newLobby() {
 function renderResults() {
   const s = state;
   const rows = s.score.filter((r) => r.games > 0);
+  const places = placesOf(rows, (a, b) => a.wins === b.wins && a.losses === b.losses);
   const box = h('div.lobby',
     h('div', h('h1', '🏁 Итоги'), h('div.sub', `Морской бой · партий сыграно: ${s.history}`)),
     h('div.box', rows.length
-      ? rows.map((r, i) => h('div.res-row',
-        h('span.n', i === 0 && rows.length > 1 && r.wins !== rows[1].wins ? '🏆 ' : '', r.frame ? avatarEl({ name: r.name, frame: r.frame }, 'sm') : null, nameWithMark(r.name, r.frame, r.badge) ?? r.name,
-          r.isHost ? ' 👑' : '', r.kicked ? ' · удалён' : r.left ? ' · вышел' : ''),
-        h('span.s.num', `${r.wins} · ${r.losses}`),
-        h('span.pl.num', `${r.games} ${r.games === 1 ? 'партия' : r.games < 5 ? 'партии' : 'партий'}`)))
+      ? rows.map((r, i) => resultRow(s, r, { place: places[i], stat: gamesRu(r.games), value: `${r.wins} · ${r.losses}` }))
       : h('div.hint', 'Ни одной партии не сыграно.')),
     state.ranked ? backToHub(state) : null,
     h('div.hint', state.solo ? 'Победы · поражения. Партия с ботом — без рейтинга.' : state.ranked ? 'Победы · поражения.' : 'Победы · поражения. Итоги бот отправил и в группу.'),

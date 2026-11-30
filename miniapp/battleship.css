@@ -34,6 +34,10 @@
     calc((100dvh - 340px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)) / 2)));
 }
 
+/* Конец партии: появляются нижние кнопки — место под них отдаёт поле соперника, своё остаётся видно целиком (T-04). */
+.bs.over { --bs-w: max(180px, min(calc(100vw - 2 * var(--k-s8)), 504px,
+    calc(100dvh - 268px - var(--bs-mini) - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)))); }
+
 .bs .ch-status { flex: none; }
 /* Место под строку в бою — всегда на две строки: одна она или две, поле
    и «Огонь» не прыгают, пока целишься. */
@@ -268,7 +272,7 @@ button.bs-cell { cursor: pointer; }
   min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: var(--k-s8);
+  gap: 0; /* под итогом выстрела остаётся место кнопке чата */
 }
 .bs-aim-head {
   display: flex;
@@ -278,14 +282,14 @@ button.bs-cell { cursor: pointer; }
   color: var(--text-secondary);
   font: var(--k-w-regular) var(--k-fs-caption)/var(--k-lh-caption) var(--k-font);
 }
+/* Итог прошлого выстрела — подзаголовком: главное на экране — чей ход и что делать (U-17). */
 .bs-addr {
   text-align: center;
   color: var(--text-primary);
-  font: var(--k-w-semibold) var(--k-fs-title)/var(--k-lh-title) var(--k-font);
+  font: var(--k-w-semibold) var(--k-fs-section)/var(--k-lh-section) var(--k-font);
 }
 /* Потраченная клетка (уже стреляли, рядом с потопленным) — не кнопка, на касание не реагирует. */
 .bs-cell.spent { cursor: default; }
-.bs-result .bs-addr { font-size: var(--k-fs-section); line-height: var(--k-lh-section); }
 
 /* Зритель: оба поля одно под другим. */
 .bs-pair { flex: none; display: flex; flex-direction: column; gap: var(--k-s4); }

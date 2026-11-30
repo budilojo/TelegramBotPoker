@@ -45,9 +45,11 @@ export function render() {
     // кнопка экрана, а не строка в списке ниже. Сервер отдаёт `inside` только про самого человека.
     ...backToTable(s),
     ...groupTable(s),
-    tournamentEntry(s),
 
     gameCatalog({ games: s.games, key: `hub:${s.group?.code || ''}`, card: (g) => gameRow(g, live(g.id)), empty: 'Игр пока нет.' }),
+
+    // Турниры — своим блоком после игр: над каталогом их заголовок читался как заголовок всего списка (U-01).
+    tournamentEntry(s),
 
     // Пока рейтинг не открыт, кнопка остаётся на месте и честно говорит, чего
     // ждать: убрать её совсем — значит сделать вид, что рейтинга не будет.
@@ -130,7 +132,6 @@ function gameRow(g, live) {
 function renderHome(s) {
   $app.append(h('div.lobby.hub',
     h('div', h('h1', '🎮 Ваши группы'), h('div.sub', 'Где играем?')),
-    tournamentEntry(s),
     h('div.lobby-list', s.groups.map((g) => h('div.lrow',
       h('div.lr-icon', '👥'),
       h('div.lr-body',
@@ -139,6 +140,7 @@ function renderHome(s) {
       // Вторичная, а не зелёная: зелёный — только смысл, а здесь каждая
       // строка — действие, и стена зелёного перестаёт что-либо значить.
       h('button.btn.sm', { onclick: () => { haptic.tap(); send({ t: 'group', code: g.code }); } }, 'Открыть')))),
+    tournamentEntry(s),
     // Как на хабе группы: пока рейтинг закрыт, кнопка остаётся и честно
     // говорит, чего ждать. Отказ вместо объяснения получал только этот экран.
     h(`button.rt-open${s.ratingSoon ? '.soon' : ''}`, {

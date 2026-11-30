@@ -70,20 +70,27 @@ img.card.gr-back { aspect-ratio: 200 / 280; object-fit: contain; }
 .gr-mark { width: 14px; height: 14px; flex: none; pointer-events: none; user-select: none; }
 .gr-nm-t { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .lseat .nm .gr-nm { display: flex; }
+.lseat .nm .gr-nm-t { white-space: normal; overflow-wrap: anywhere; }
 
-/* Итоги: слева маленький аватар (с рамкой у тех, у кого она есть), остальное как было. */
-.res-row.gr { grid-template-columns: auto minmax(0, 1fr) auto auto; gap: 8px; }
+/* Итоги, строка одна на все игры: место · аватар · имя, под именем — числа (T-01, T-07, U-18). */
+.res-row.gr {
+  display: grid;
+  grid-template-columns: 24px auto minmax(0, 1fr) auto;
+  grid-template-areas: 'no who n n' 'no who s pl';
+  align-items: center;
+  gap: 0 8px;
+}
+.res-row.gr > .res-no { grid-area: no; text-align: center; font-weight: 700; color: var(--k-text-2); }
+.res-row.gr > .gr-res-who { grid-area: who; }
+.res-row.gr > .n { grid-area: n; }
+.res-row.gr > .s { grid-area: s; margin-left: 0; overflow: hidden; text-overflow: ellipsis; font-size: var(--k-fs-caption); }
+.res-row.gr > .pl { grid-area: pl; min-width: 0; font-size: var(--k-fs-secondary); }
 .gr-res-who { display: grid; padding: 5px; }
 .gr-res-who .gr-ava { --gr-s: 28px; }
 .gr-res-who .av { width: 28px; height: 28px; font-size: var(--k-fs-caption); }
-.res-row.gr .s, .res-row.gr .pl { white-space: nowrap; }
-/* Сводка мельче: иначе имени в строке остаётся меньше пальца. */
-.res-row.gr .s { font-size: var(--k-fs-caption); }
-.res-row.gr .pl { font-size: var(--k-fs-secondary); }
-/* train/placement.css задаёт общему `.pl` display:flex — цифра и точка оказывались в разных строках. */
-.res-row.gr .pl { display: block; min-width: 0; }
-.res-row.gr .n { display: flex; align-items: center; gap: 4px; min-width: 0; }
+.res-row.gr .n { display: flex; align-items: baseline; min-width: 0; }
 .res-row.gr .n > .gr-nm, .res-row.gr .n > .gr-nm-t { flex: 0 1 auto; }
+.res-row .res-tail { flex: none; white-space: pre; }
 
 @media (prefers-reduced-motion: reduce) {
   .gr-table *, .gr-ava *, .gr-nm * { animation: none !important; transition: none !important; }

@@ -22,6 +22,7 @@ import {
 import { closeRankedLobby, dropItem } from '../drop.js';
 import { net, bus, send, serverNow } from '../net.js';
 import { avatarEl } from '../profile.js';
+import { placesOf, resultRow, gamesRu } from '../results.js';
 import { chatMenuItem } from '../chat.js';
 import { shopMenuItem } from '../collections/menu.js';
 
@@ -165,8 +166,8 @@ const withMark = (av, host) => {
 function notifyHint() {
   const s = state;
   if (s.me.notify || !s.bot) return null;
-  return h('div.hint', '🔔 Чтобы бот напомнил, когда ваш ход, а приложение закрыто, — ',
-    h('a', { href: '#', onclick: (e) => { e.preventDefault(); tg.openTelegramLink(`https://t.me/${s.bot}?start=notify`); } }, 'нажмите Start у бота'), '.');
+  return h('div.hint', '🔔 Чтобы бот напомнил, когда ваш ход, а приложение закрыто:',
+    h('a.notify-link', { href: '#', onclick: (e) => { e.preventDefault(); tg.openTelegramLink(`https://t.me/${s.bot}?start=notify`); } }, 'Нажмите Start у бота'));
 }
 
 function renderLobby() {
@@ -230,6 +231,8 @@ function renderTable() {
     navEl(),
     movesEl(),
   );
+  // Соперник ждёт ответа: на низком экране место под его вопрос отдают нижние кнопки, а не лента ходов (T-05).
+  if (s.canAnswerTakeback || s.canAnswerDraw) root.classList.add('asking');
   const actions = actionsEl();
   $app.append(root, actions);
   const strip = root.querySelector('.ch-moves');
@@ -538,20 +541,20 @@ function statusEl() {
     return h('div.ch-status.offer',
       h('span', 'Соперник просит вернуть свой ход'),
       h('div.ch-offer-btns',
-        h('button.k-btn.k-btn--primary.k-btn--compact', { onclick: () => { haptic.tap(); send({ t: 'takeback' }); } }, 'Разрешить'),
-        h('button.k-btn.k-btn--secondary.k-btn--compact', { onclick: () => send({ t: 'declinetb' }) }, 'Отказать')));
+        h('button.k-btn.k-btn--secondary.k-btn--compact', { onclick: () => send({ t: 'declinetb' }) }, 'Отказать'),
+        h('button.k-btn.k-btn--primary.k-btn--compact', { onclick: () => { haptic.tap(); send({ t: 'takeback' }); } }, 'Разрешить')));
   }
   if (m.takeback?.mine) return h('div.ch-status', 'Вы просите вернуть ход — ждём ответа');
   if (s.canAnswerDraw) {
     return h('div.ch-status.offer',
       h('span', 'Соперник предлагает ничью'),
       h('div.ch-offer-btns',
-        h('button.k-btn.k-btn--primary.k-btn--compact', { onclick: () => { haptic.tap(); send({ t: 'draw' }); } }, 'Принять'),
-        h('button.k-btn.k-btn--secondary.k-btn--compact', { onclick: () => send({ t: 'decline' }) }, 'Отклонить')));
+        h('button.k-btn.k-btn--secondary.k-btn--compact', { onclick: () => send({ t: 'decline' }) }, 'Отклонить'),
+        h('button.k-btn.k-btn--primary.k-btn--compact', { onclick: () => { haptic.tap(); send({ t: 'draw' }); } }, 'Принять')));
   }
   if (m.drawOffer?.mine) return h('div.ch-status', 'Вы предложили ничью — ждём ответа');
   if (myMove(s)) {
-    if (steps.length > 1) return h('div.ch-status.mine', 'Бейте дальше — точки показывают куда');
+    if (steps.length > 1) return h('div.ch-status.mine', 'Бейте дальше по точкам');
     return h('div.ch-status.mine', s.legal.must.length ? 'Ваш ход — бить обязательно' : 'Ваш ход');
   }
   if (!me) return h('div.ch-status', `Ходят ${COLOR_RU[m.turn]}`);
@@ -574,7 +577,7 @@ function navEl() {
   const p = s.players.find((x) => x.color === color);
   const who = viewPly !== null ? `Ход ${Math.ceil(at / 2)}` : p?.isMe ? 'Вы' : p?.name ?? COLOR_RU[color];
   const took = mv?.caps.length ? ` · побито ${mv.caps.length}` : '';
-  const text = at ? h('span.ch-sub', `${who}: `, h('b', mv.n), took) : h('span.ch-sub', 'Начало партии');
+  const text = at ? h('span.ch-sub', h('span.ch-sub-who', `${who}: `), h('b', mv.n), took) : h('span.ch-sub', 'Начало партии');
   const btn = (label, aria, to, off) => h('button.k-icon-btn.ch-nav-btn', { type: 'button', 'aria-label': aria, disabled: off, onclick: () => { haptic.tap(); goto(to); } }, label);
   return h('div.ch-nav',
     btn('⏮', 'В начало партии', 0, at === 0),
@@ -602,7 +605,8 @@ function actionsEl() {
   const m = s.match;
   const panel = h('div.panel');
   if (m.over) {
-    if (s.canNext) panel.append(h('button.k-btn.k-btn--primary.k-btn--block', { onclick: () => { haptic.tap(); send({ t: 'next' }); } }, '▶ Ещё партия'));
+    panel.classList.add('fin');
+    if (s.canNext) panel.append(h('button.k-btn.k-btn--primary.k-btn--block', { onclick: () => { haptic.tap(); send({ t: 'next' }); } }, 'Ещё партия'));
     if (s.canShare) panel.append(h('button.k-btn.k-btn--secondary.k-btn--block', { onclick: shareResult }, 'Поделиться'));
     if (s.me.isHost || s.me.seated) panel.append(h('button.k-btn.k-btn--secondary.k-btn--block', { onclick: confirmFinish }, 'Завершить'));
     return panel;
@@ -617,7 +621,7 @@ function actionsEl() {
     askBtn('Откат', s.askUntil.takeback, s.canTakeback, 'takeback'),
     askBtn('Ничья', s.askUntil.draw, s.canOfferDraw, 'draw'),
     s.canAbort
-      ? h('button.k-btn.k-btn--secondary.k-btn--block', { onclick: confirmAbort }, 'Отменить')
+      ? h('button.k-btn.k-btn--secondary.k-btn--block', { onclick: confirmAbort }, 'Отменить партию')
       : h('button.k-btn.k-btn--secondary.k-btn--block', { disabled: !s.canResign, onclick: confirmResign }, 'Сдаться'));
   if (net.busy) panel.classList.add('busy');
   return panel;
@@ -691,14 +695,11 @@ setInterval(tickCooldowns, 400);
 function renderResults() {
   const s = state;
   const rows = s.score.filter((r) => r.games > 0);
+  const places = placesOf(rows, (a, b) => a.wins === b.wins && a.losses === b.losses);
   const box = h('div.lobby',
     h('div', h('h1', '🏁 Итоги'), h('div.sub', `Шашки · партий сыграно: ${s.history}`)),
     h('div.box', rows.length
-      ? rows.map((r, i) => h('div.res-row',
-        h('span.n', i === 0 && rows.length > 1 && (r.wins !== rows[1].wins || r.losses !== rows[1].losses) ? '🏆 ' : '', r.frame ? avatarEl({ name: r.name, frame: r.frame }, 'sm') : null, nameWithMark(r.name, r.frame, r.badge) ?? r.name,
-          r.isHost ? ' 👑' : '', r.kicked ? ' · удалён' : r.left ? ' · вышел' : ''),
-        h('span.s.num', `${r.wins} · ${r.draws} · ${r.losses}`),
-        h('span.pl.num', `${r.games} ${r.games === 1 ? 'партия' : r.games < 5 ? 'партии' : 'партий'}`)))
+      ? rows.map((r, i) => resultRow(s, r, { place: places[i], stat: gamesRu(r.games), value: `${r.wins} · ${r.draws} · ${r.losses}` }))
       : h('div.hint', 'Ни одной партии не сыграно.')),
     state.ranked ? backToHub(state) : null,
     h('div.hint', state.ranked ? 'Победы · ничьи · поражения.' : 'Победы · ничьи · поражения. Итоги бот отправил и в группу.'),

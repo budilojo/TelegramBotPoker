@@ -247,6 +247,17 @@
 .ch-status.offer { flex-wrap: wrap; color: var(--k-text); }
 .ch-offer-btns { display: flex; gap: var(--k-s8); }
 
+/* Низкий экран: вопрос соперника с кнопками выше обычной строки — нижние кнопки на это время уступают место. */
+@media (max-height: 700px) {
+  .ch.asking ~ .panel { display: none; }
+}
+/* Узкий экран: строка статуса не шире, чем между полями под круглую кнопку чата, — она ложится рядом, а не на слова (T-14). */
+@media (max-width: 360px) {
+  .ch-status:not(.offer) { align-self: center; max-width: calc(100vw - 128px); min-height: var(--k-s48); padding: 0; }
+  .ch-status.mine { min-height: var(--k-s32); padding: 0 var(--k-s12); margin: var(--k-s4) 0; border-radius: var(--k-r-lg); line-height: var(--k-lh-secondary); }
+  .ch-sub-who { display: none; } /* чей это был ход, видно по очереди; важнее сами клетки (T-19) */
+}
+
 .ch-nav {
   flex: none;
   display: flex;
@@ -276,9 +287,9 @@
   display: flex;
   flex-wrap: wrap;
   align-content: flex-start;
-  align-items: baseline;
-  gap: var(--k-s4) var(--k-s8);
-  padding: var(--k-s4) var(--k-s16) var(--k-s8);
+  align-items: center;
+  gap: 0 var(--k-s4);
+  padding: 0 var(--k-s16) var(--k-s8);
   overflow-y: auto;
   scrollbar-width: none;
   font: var(--k-w-regular) var(--k-fs-secondary)/var(--k-lh-secondary) var(--k-font);
@@ -297,7 +308,8 @@
 .ch-n { color: var(--k-text-2); }
 .ch-mv {
   padding: 0 var(--k-s4);
-  min-height: var(--k-s24);
+  min-width: var(--k-tap);
+  min-height: var(--k-tap);
   border: 0;
   border-radius: var(--k-r-sm);
   background: transparent;
@@ -310,6 +322,11 @@
 
 .ch ~ .panel { grid-auto-flow: column; }
 .ch ~ .panel .k-btn { padding: 0 var(--k-s8); }
+/* Подписи в три кнопки переносятся по словам, а не режутся краем (T-23). */
+.ch ~ .panel .k-btn { white-space: normal; line-height: 1.15; }
+@media (max-width: 360px) {
+  .ch ~ .panel .k-btn { padding: 0 var(--k-s4); font-size: var(--k-fs-secondary); }
+}
 .ch ~ .panel .k-btn[data-cd] { font-variant-numeric: tabular-nums; }
 
 .ch-promo { display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--k-s8); }

@@ -370,11 +370,11 @@ await pi.waitForSelector('.ch-status.over:has-text("Вы победили")');
 await pm.waitForSelector('.ch-status.over:has-text("Вы проиграли")');
 assert.ok(api.groupTexts(CHAT).some((x) => /Иван.*победил/.test(x)), 'итог партии ушёл в группу сам, без кнопки «Завершить»');
 const no = room.match.no;
-await pm.getByRole('button', { name: /Ещё раз/ }).click();
+await pm.getByRole('button', { name: /Ещё партия/ }).click();
 await pm.waitForSelector('button:disabled:has-text("Ждём")');
-await pi.getByRole('button', { name: /Принять/ }).waitFor();
+await pi.getByRole('button', { name: /Ещё партия/ }).waitFor();
 assert.equal(room.match.no, no, 'пока второй не согласился, партия не началась');
-await pi.getByRole('button', { name: /Принять/ }).click();
+await pi.getByRole('button', { name: /Ещё партия/ }).click();
 await until(() => room.match.no === no + 1 && !room.match.over, 'вторая партия началась по согласию');
 step('конец партии: «Вы победили» / «Вы проиграли», итог в группе сам; «Сыграть ещё раз» — предложение второму и партия по согласию');
 

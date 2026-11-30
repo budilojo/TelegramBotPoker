@@ -136,8 +136,8 @@ input { font: inherit; color: inherit; }
 .top-meta { flex: 1; min-width: 0; font-size: var(--k-fs-caption); color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .top-meta b { color: var(--text-2); font-weight: 700; }
 .icon-btn {
-  width: 38px;
-  height: 38px;
+  width: 44px;
+  height: 44px;
   border-radius: var(--k-r-lg);
   display: grid;
   place-items: center;
@@ -554,11 +554,6 @@ input { font: inherit; color: inherit; }
 }
 .btn small { font-size: var(--k-fs-caption); font-weight: 700; opacity: 0.75; letter-spacing: 0; margin-top: 2px; }
 .btn:active { transform: scale(0.97); }
-/*
- * Выключенная кнопка отличается не только цветом: ни контура, ни нажатия —
- * это форма, а не оттенок. Прозрачность 0.35 оставлена: она и есть «форма».
- */
-.btn:disabled { opacity: 0.35; border-color: transparent; }
 /* Заливка вместо градиента: зелёный один, второго оттенка нет. */
 .btn.primary { background: var(--accent); color: var(--accent-ink); border-color: transparent; }
 .btn.gold { background: var(--gold); color: var(--gold-ink); border-color: transparent; }
@@ -571,6 +566,9 @@ input { font: inherit; color: inherit; }
 .btn.lg { height: 60px; font-size: var(--k-fs-component); }
 .panel.busy .btn { opacity: 0.5; pointer-events: none; }
 
+/* Выключенная кнопка: без заливки действия и контура, но текст читается — в нём причина («Ждём соперника», U-35). */
+.btn:disabled, .btn.primary:disabled { background: var(--panel); color: var(--text-2); border-color: transparent; transform: none; }
+
 /* ---------------------------------------------------------------- lobby */
 
 .lobby {
@@ -582,13 +580,17 @@ input { font: inherit; color: inherit; }
   flex-direction: column;
   gap: 16px;
 }
+/* Круглая кнопка чата лежит поверх списка: последняя строка докручивается выше неё (T-13, T-15). */
+body:has(#chat-root:not([hidden])) .lobby { padding-bottom: 72px; }
 .lobby h1 { margin: 0; font-size: var(--k-fs-num); letter-spacing: -0.02em; }
 .lobby .sub { color: var(--muted); font-size: var(--k-fs-secondary); margin-top: 2px; }
 .box { background: var(--panel); border: 1px solid var(--line); border-radius: var(--k-r-lg); padding: var(--k-s16); }
 .seats-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px 6px; }
 .lseat { display: flex; flex-direction: column; align-items: center; gap: 5px; min-width: 0; }
 .lseat .av { width: 50px; height: 50px; font-size: var(--k-fs-section); }
-.lseat .nm { font-size: var(--k-fs-caption); max-width: 76px; }
+.lseat .nm { font-size: var(--k-fs-caption); max-width: min(84px, 100%); text-align: center; }
+/* Имя занимает до двух строк своей колонки и не налезает на соседа (T-16). */
+.lseat:not(.empty) .nm { white-space: normal; overflow-wrap: anywhere; line-height: 1.2; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
 .lseat.empty .av { background: transparent; border: 1px dashed var(--line-hi); color: var(--faint); font-size: var(--k-fs-secondary); }
 .lseat.empty .nm { color: var(--faint); font-weight: 600; }
 .lseat.me .av { border-color: var(--accent); }
@@ -614,6 +616,8 @@ button.lseat.invite { background: none; border: 0; padding: 0; margin: 0; font: 
   text-decoration-thickness: 2px;
   text-underline-offset: 2px;
 }
+/* «Нажмите Start у бота» — строка-кнопка: в середине абзаца по ней не попасть (T-13). */
+.hint a.notify-link { display: flex; align-items: center; min-height: 44px; }
 .lobby-actions { display: grid; gap: 8px; margin-top: auto; }
 
 /* --------------------------------------------------------------- sheets */
@@ -740,7 +744,7 @@ button.lseat.invite { background: none; border: 0; padding: 0; margin: 0; font: 
 .seg button.on { background: var(--accent); color: var(--accent-ink); border-color: transparent; }
 
 /* winner picker (dealer) */
-.pick-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 8px 0 12px; }
+.pick-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin: 8px 0 12px; }
 .pick {
   position: relative;
   min-height: 92px;
@@ -754,6 +758,7 @@ button.lseat.invite { background: none; border: 0; padding: 0; margin: 0; font: 
   gap: 6px;
   font-weight: 800;
   font-size: var(--k-fs-component);
+  overflow-wrap: anywhere; /* длинное имя переносится, соседний столбец не выталкивает (T-17) */
 }
 .pick .av { width: 40px; height: 40px; font-size: var(--k-fs-component); }
 /* Выбранный победитель — зелёная рамка и приподнятая подложка: выбранное
@@ -783,10 +788,11 @@ button.lseat.invite { background: none; border: 0; padding: 0; margin: 0; font: 
 .pay-row span:last-child { color: var(--text); }
 
 /* results */
-.res-row { display: grid; grid-template-columns: 1fr auto auto; gap: 12px; align-items: center; padding: 11px 4px; border-bottom: 1px solid var(--line); }
-.res-row .n { font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.res-row .s { color: var(--text-2); font-weight: 700; }
-.res-row .pl { font-weight: 900; min-width: 70px; text-align: right; }
+/* Числа не съедают имя: если имени остаётся меньше 96 px, числа переносятся строкой ниже, вправо (T-01). */
+.res-row { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 12px; padding: 11px 4px; border-bottom: 1px solid var(--line); }
+.res-row .n { flex: 1 1 96px; min-width: 96px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.res-row .s { flex: none; margin-left: auto; white-space: nowrap; color: var(--text-2); font-weight: 700; }
+.res-row .pl { flex: none; white-space: nowrap; font-weight: 900; min-width: 70px; text-align: right; }
 /*
  * ПЛЮС И МИНУС. Зелёным и красным это было 3.50 и 3.65 — хватает неТексту,
  * но не числу в 14 пикселей. Поэтому число светлое, а цвет ушёл на точку

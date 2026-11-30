@@ -24,7 +24,8 @@ import { shopMenuItem } from '../collections/menu.js';
 import { tournamentSummary, tournamentTopup } from '../tournament.js';
 import { markDone } from '../school.js';
 import { avatarEl } from '../profile.js';
-import { makeHolder, dressTable, placeDiamond, POKER_AVOID, backImgFor, frameAvatar, nameWithMark, frameOf as frameLook, talismanImg } from '../collections/look-view.js';
+import { placesOf, resultRow } from '../results.js';
+import { makeHolder, dressTable, placeDiamond, POKER_AVOID, backImgFor, frameAvatar, nameWithMark, talismanImg } from '../collections/look-view.js';
 
 /* Оформление «Графит»: вид держим на раздачу — посреди неё он не меняется (docs/graphit-launch/contracts.md, п. 5, 9). */
 const lookHolder = makeHolder();
@@ -252,7 +253,7 @@ function notifyHint() {
   const s = state;
   if (s.me.notify || !s.bot) return null;
   return h('div.hint', '🔔 Чтобы бот напомнил, когда ваш ход, а стол закрыт, — ',
-    h('a', { href: '#', onclick: (e) => { e.preventDefault(); tg.openTelegramLink(`https://t.me/${s.bot}?start=notify`); } }, 'нажмите Start у бота'), '.');
+    h('a.notify-link', { href: '#', onclick: (e) => { e.preventDefault(); tg.openTelegramLink(`https://t.me/${s.bot}?start=notify`); } }, 'Нажмите Start у бота'));
 }
 
 /* ----------------------------------------------------------------- table */
@@ -972,20 +973,16 @@ function panelEl(s) {
 
 function renderResults() {
   const rows = state.results || [];
-  // Рамка и знак — только если у кого-то из игроков они есть; иначе строки такие же, как раньше.
-  const dressed = rows.some((r) => frameLook(r.frame));
-  const person = (r) => {
-    const q = state.players.find((x) => x.name === r.name);
-    return frameAvatar(avatarEl({ name: r.name, hue: q?.hue ?? 0, avatar: q?.avatar ?? null }, 'gr-res-av'), r.frame);
-  };
+  const places = placesOf(rows, (a, b) => a.net === b.net && a.stack === b.stack);
   const box = h('div.lobby',
-    h('div', h('h1', '🏁 Итоги'), h('div.sub', `Раздач сыграно: ${state.room.handNo}`)),
-    h('div.box', rows.map((r) => h(`div.res-row${dressed ? '.gr' : ''}`,
-      dressed ? h('span.gr-res-who', person(r)) : null,
-      h('span.n', { 'aria-label': dressed ? r.name : null, title: dressed ? r.name : null }, nameWithMark(r.name, r.frame, r.badge) ?? (dressed ? h('span.gr-nm-t', r.name) : r.name), r.isHost ? ' 👑' : '', r.role === 'dealer' ? ' · дилер' : '', r.kicked ? ' · удалён' : ''),
-      h('span.s.num', fmt(r.stack)),
-      h(`span.pl.num.${r.net > 0 ? 'up' : r.net < 0 ? 'down' : ''}`, r.net > 0 ? `+${fmt(r.net)}` : r.net < 0 ? `−${fmt(-r.net)}` : '0'),
-    ))),
+    h('div', h('h1', '🏁 Итоги'), h('div.sub', `Раздач сыграно: ${state.room.handNo} · слева фишки, справа итог`)),
+    h('div.box', rows.map((r, i) => resultRow(state, r, {
+      place: places[i],
+      stat: fmt(r.stack),
+      value: r.net > 0 ? `+${fmt(r.net)}` : r.net < 0 ? `−${fmt(-r.net)}` : '0',
+      tone: r.net > 0 ? 'up' : r.net < 0 ? 'down' : '',
+      extra: r.role === 'dealer' ? ' · дилер' : '',
+    }))),
     state.ranked ? backToHub(state) : null,
     h('div.hint', state.solo ? 'Игра с ботами — тренировка: в рейтинг не идёт.' : state.ranked ? 'Результат рейтингового стола' : 'Итоги вечера бот отправил и в группу.'),
   );

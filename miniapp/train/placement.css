@@ -1,5 +1,6 @@
 /* Определение уровня (агент Y). Токены — tokens.css; плоско, без свечения; зелёный — только смысл. */
-.pl { display: flex; flex-direction: column; gap: var(--k-s16); padding: var(--k-s16); }
+/* Только корень экрана (div): `span.pl` — колонка итогов игр, общий класс туда протекал (T-07). */
+div.pl { display: flex; flex-direction: column; gap: var(--k-s16); padding: var(--k-s16); }
 .pl-h { margin: 0; font: var(--k-w-semibold) var(--k-fs-section)/var(--k-lh-section) var(--k-font); color: var(--k-text); }
 .pl-sub { font: var(--k-w-regular) var(--k-fs-secondary)/var(--k-lh-secondary) var(--k-font); color: var(--k-text-2); }
 .pl-cards { display: flex; flex-direction: column; gap: var(--k-s12); }

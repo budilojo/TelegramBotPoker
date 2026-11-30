@@ -23,6 +23,7 @@ const body = (src, name) => {
 };
 const POKER = read('miniapp/games/poker.js');
 const DURAK = read('miniapp/games/durak.js');
+const RESULTS = read('miniapp/results.js');
 const LOOK = read('miniapp/collections/look-view.js');
 
 const T = { item: 'graphit-table', color: 'sapphire' };
@@ -119,9 +120,12 @@ test('границы Графита сохранены; в партии разр
     }
     for (const fn of ['renderLobby', 'renderResults']) {
       const b = body(src, fn);
-      assert.ok(/frameAvatar|nameWithMark/.test(b), `${name}: ${fn} рисует рамку/знак`);
+      assert.ok(/frameAvatar|nameWithMark|resultRow\(/.test(b), `${name}: ${fn} рисует рамку/знак`);
     }
   }
+  // Строка итогов общая (miniapp/results.js): рамку и знак рисует она.
+  const row = body(RESULTS, 'resultRow');
+  assert.ok(/frameAvatar\(av, r\.frame\)/.test(row) && /nameWithMark\(r\.name, r\.frame, r\.badge\)/.test(row), 'строка итогов рисует рамку и знак');
 });
 
 test('границы экрана: лица своих карт не заменяются; дурак без персональных рубашек', () => {

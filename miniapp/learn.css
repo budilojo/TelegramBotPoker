@@ -25,6 +25,7 @@
 .ln-rule { border-style: dashed; }
 .ln-tag { align-self: flex-start; border: 1px solid var(--text-secondary); border-radius: var(--k-r-pill); padding: 0 var(--k-s8); font-size: var(--k-fs-caption); line-height: var(--k-lh-caption); color: var(--text-secondary); }
 .ln-actions { display: flex; flex-direction: column; gap: var(--k-s8); }
+.ln-actions .k-btn { white-space: normal; line-height: 1.2; height: auto; min-height: var(--k-control-h); padding-top: var(--k-s4); padding-bottom: var(--k-s4); } /* название следующего урока — в две строки, а не «…» (T-23) */
 
 /* ------------------------------------------------------- интерактивный блок */
 .ln-play { background: var(--bg-surface); border: 1px solid var(--border-color); border-radius: var(--k-r-lg); padding: var(--k-s12); display: flex; flex-direction: column; gap: var(--k-s12); min-width: 0; }
