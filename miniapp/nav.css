@@ -72,6 +72,8 @@ body.kb-open .nav { display: none; }
 .ranked .link { font: inherit; }
 
 /* ----------------------------------------------------- верх «Профиля» */
+/* Состояние строки-переключателя — справа, чтобы было видно, что она нажимается (U-28). */
+.set-state { flex: none; padding: var(--k-s4) var(--k-s12); border-radius: var(--k-r-pill); background: var(--bg-elevated); color: var(--text-primary); font: var(--k-w-semibold) var(--k-fs-secondary)/var(--k-lh-secondary) var(--k-font); }
 .pt { gap: var(--k-s12); }
 .pt-card { gap: var(--k-s12); }
 .pt-av .av { width: 48px; height: 48px; font-size: var(--k-fs-component); }

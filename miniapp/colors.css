@@ -324,7 +324,6 @@
   min-width: 0;
   font-size: var(--k-fs-caption);
   font-weight: 800;
-  letter-spacing: 0.04em;
   color: var(--muted);
   white-space: nowrap;
   overflow: hidden;
@@ -337,6 +336,8 @@
  * и слово.
  */
 .cl-role.go, .cl-role.last, .cl-role.won { color: var(--text); }
+/* «Ваш ход» — та же зелёная плашка обычным регистром, что у дуэлей и покера (U-09). */
+.cl-role.go { flex: 0 1 auto; padding: 2px var(--k-s8); border-radius: var(--k-r-pill); background: var(--color-success); color: var(--text-on-success); }
 .cl-role.watch { color: var(--muted); }
 
 .cl-fits {

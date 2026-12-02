@@ -741,7 +741,8 @@ button.lseat.invite { background: none; border: 0; padding: 0; margin: 0; font: 
   font-weight: 800;
   font-size: var(--k-fs-secondary);
 }
-.seg button.on { background: var(--accent); color: var(--accent-ink); border-color: transparent; }
+/* Выбрано — светлой рамкой, как в магазине и рейтинге: зелёный оставлен действию (U-30). */
+.seg button.on { background: var(--panel-hi); color: var(--text); border-color: var(--text); }
 
 /* winner picker (dealer) */
 .pick-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin: 8px 0 12px; }

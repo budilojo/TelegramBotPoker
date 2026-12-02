@@ -304,7 +304,7 @@ for (let guard = 0; room().deal.phase === 'play' && guard < 800; guard++) {
       covers[how]++;
       beats++;
     } else {
-      await page.getByRole('button', { name: 'ВЗЯТЬ' }).click();
+      await page.getByRole('button', { name: 'Взять' }).click();
       await until(moved, `${u.first_name} берёт`);
       takes++;
     }
@@ -322,8 +322,8 @@ for (let guard = 0; room().deal.phase === 'play' && guard < 800; guard++) {
       throwsIn++;
     } else {
       // Под словом на кнопке теперь есть пояснение, поэтому «начинается с»,
-      // а не «равно»: ВЗЯТЬ и ПЕРЕВЕСТИ под это всё равно не подходят.
-      await page.locator('.panel button', { hasText: /^(ПАС|БИТО)/ }).click();
+      // а не «равно»: «Взять» и «Перевести» под это всё равно не подходят.
+      await page.locator('.panel button', { hasText: /^(Пас|Бито)/ }).click();
       await until(moved, `${u.first_name}: пас`);
     }
   }
@@ -391,16 +391,16 @@ assert.equal(room().deal.attacker, '202', 'у Макса младший козы
 await playCard(pageOf(max), '7S');
 await until(() => room().deal.table.length === 1, 'Макс ходит 7♠');
 const pd2 = pageOf(dima);
-await pd2.waitForSelector('.panel button:has-text("ПЕРЕВЕСТИ")');
+await pd2.waitForSelector('.panel button:has-text("Перевести")');
 const beforeTransfer = room().seq;
 await tapCard(pd2, '7H');
 await pd2.waitForSelector('.dk-line:has-text("Перевести — кнопкой")');
 await tapCard(pd2, '7H');
 await pd2.waitForSelector('#toast:has-text("кнопкой «Перевести»")');
 assert.equal(room().seq, beforeTransfer, 'второй тап не переводит и не молчит');
-await pd2.locator('.panel button', { hasText: 'ПЕРЕВЕСТИ' }).click();
+await pd2.locator('.panel button', { hasText: 'Перевести' }).click();
 await until(() => room().deal.defender === '101', 'перевод на Ивана');
-await pi2.waitForSelector('.dk-role:has-text("ВЫ ОТБИВАЕТЕСЬ")');
+await pi2.waitForSelector('.dk-role:has-text("Вы отбиваетесь")');
 assert.equal(await pi2.locator('.dk-pair').count(), 2, 'у Ивана на столе обе семёрки');
 step('переводной: Дима перевёл семёрку кнопкой «Перевести» — теперь отбивается Иван');
 

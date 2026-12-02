@@ -114,15 +114,15 @@ durakScenarios.push(
   ['дурак: «взять» — одно касание', async (s) => {
     const t = await attacked(s);
     const кнопки = await buttonsOf(t.b, '.panel button');
-    return { кнопки, ...(await observe(t.b, () => t.b.getByRole('button', { name: /ВЗЯТЬ/ }).click(), async (p) => ({ окно_подтверждения: await sheetTitle(p) }))) };
+    return { кнопки, ...(await observe(t.b, () => t.b.getByRole('button', { name: /Взять/ }).click(), async (p) => ({ окно_подтверждения: await sheetTitle(p) }))) };
   }],
   ['дурак: «бито» — одно касание', async (s) => {
     const t = await attacked(s);
     await drag(t.b, await point(t.b, dk('7D'), CARD), await point(t.b, '.dk-pair[data-i="0"]'));
     await until(() => !!t.room.deal.table[0].d, 'побита');
-    await t.a.waitForSelector('.panel button:has-text("БИТО")');
+    await t.a.waitForSelector('.panel button:has-text("Бито")');
     const подсказка = await text(t.a, '.dk-line');
-    return { подсказка, ...(await observe(t.a, () => t.a.getByRole('button', { name: /БИТО/ }).click())) };
+    return { подсказка, ...(await observe(t.a, () => t.a.getByRole('button', { name: /Бито/ }).click())) };
   }],
 );
 for (const [name, gestures] of [['кнопка «Перевести» без выбора', null], ['tap2 по карте перевода', 'tap2'], ['карта, затем «Перевести»', 'button']]) {
@@ -131,7 +131,7 @@ for (const [name, gestures] of [['кнопка «Перевести» без в�
     const look = picked('6H');
     if (gestures === 'tap2') return observe(t.b, cardGesture(t.b, '6H', 'tap2'), look);
     if (gestures === 'button') await tapAt(t.b, await point(t.b, dk('6H'), CARD));
-    return observe(t.b, () => t.b.getByRole('button', { name: /ПЕРЕВЕСТИ/ }).click(), look);
+    return observe(t.b, () => t.b.getByRole('button', { name: /Перевести/ }).click(), look);
   }]);
 }
 

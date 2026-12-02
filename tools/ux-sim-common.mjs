@@ -76,12 +76,12 @@ const scenarios = [
     }
     return out;
   }],
-  ['лобби: кнопка «Хост» — есть ли в окне то, что она обещает', async (s) => {
+  ['лобби: кнопка «Управление столом» — есть ли в окне то, что она обещает', async (s) => {
     const out = {};
     for (const g of GAMES) {
       const t = await s.table(g, { start: false });
       const [p] = t.pages;
-      const кнопка = p.locator('.lobby .menu-item', { hasText: 'Хост' }).first();
+      const кнопка = p.locator('.lobby .menu-item', { hasText: 'Управление столом' }).first();
       const обещает = await кнопка.locator('small').textContent();
       await кнопка.click();
       await sleep(300);

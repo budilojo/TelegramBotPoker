@@ -218,8 +218,8 @@
 }
 .inp:focus { border-color: var(--accent); outline: none; }
 .inp.area { resize: vertical; min-height: 96px; line-height: 1.35; }
-.check { display: flex; align-items: center; gap: 9px; min-height: 44px; font-weight: 700; color: var(--text-2); }
-.check input { width: 20px; height: 20px; accent-color: var(--accent); }
+label.check { display: flex; align-items: center; gap: 9px; min-height: 44px; font-weight: 700; color: var(--text-2); }
+label.check input { width: 20px; height: 20px; accent-color: var(--accent); }
 .cast-btns { display: grid; grid-template-columns: 1fr 1fr; gap: var(--k-s8); }
 .sheet-row { display: grid; grid-template-columns: 1fr 1fr; gap: var(--k-s8); margin-top: var(--k-s12); }
 .cast-preview { white-space: pre-wrap; font-size: var(--k-fs-secondary); line-height: 1.4; max-height: 40vh; overflow-y: auto; }

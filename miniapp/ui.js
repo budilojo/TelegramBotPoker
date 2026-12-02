@@ -457,7 +457,8 @@ export function trapFocus(e, root, dismiss) {
 
 export function showSheet(name, build, opts = {}) {
   // Та же шторка уже открыта (например, «К урокам» в форме) — оболочка остаётся.
-  if (!openSheet) sheetOpener = document.activeElement;
+  // Прежнее сообщение не висит поверх только что открытого окна (T-22); новые — показываются как обычно.
+  if (!openSheet) { sheetOpener = document.activeElement; $toast?.classList.remove('show'); }
   if (openSheet !== name) shell = null;
   openSheet = name;
   sheetOpts = opts;

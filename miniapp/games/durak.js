@@ -20,6 +20,7 @@ import {
   toast, ringSvg, showSheet, closeSheet, refreshSheet, avatar, REDUCED,
 } from '../ui.js';
 import { closeRankedLobby, dropItem } from '../drop.js';
+import { openHostPlayers } from '../host.js';
 import { handTap, coverTargets, defendHint } from '../durak-tap.js';
 const DEFAULT_BACK = '/cards/back.svg';
 import { makeHolder, dressTable, placeDiamond, DURAK_AVOID, frameAvatar, nameWithMark, talismanImg } from '../collections/look-view.js';
@@ -130,7 +131,7 @@ function renderLobby() {
       : 'Подкидной: подкидывают все, кроме отбивающегося, — карты тех достоинств, что уже на столе.'),
     notifyHint(),
     me.isHost && !s.ranked ? h('button.menu-item', { onclick: openSettings }, 'Настройки', h('small', 'вариант, таймер хода')) : null,
-    me.isHost && !s.ranked ? h('button.menu-item', { onclick: openMenu }, 'Хост', h('small', 'удалить, передать')) : null,
+    me.isHost && !s.ranked ? h('button.menu-item', { onclick: openMenu }, 'Управление столом', h('small', 'удалить, передать')) : null,
   );
   const actions = h('div.panel');
   if (me.kicked) actions.append(h('div.hint', 'Хост удалил вас из этой игры.'));
@@ -159,7 +160,7 @@ function notifyHint() {
 
 /* ------------------------------------------------------------------ table */
 
-const PLATE = { attacker: '⚔ ХОДИТ', defender: '🛡 ОТБИВАЕТСЯ', taking: 'БЕРЁТ', out: 'ВЫШЕЛ', fool: '🤡 ДУРАК' };
+const PLATE = { attacker: '⚔ Ходит', defender: '🛡 Отбивается', taking: 'Берёт', out: 'Вышел', fool: '🤡 Дурак' };
 
 function seatEl(p, s) {
   const d = s.deal;
@@ -168,8 +169,8 @@ function seatEl(p, s) {
   let text = PLATE[role] || '';
   let kind = role || '';
   if (role === 'thrower' || (role === 'attacker' && (d.covered || d.taking))) {
-    if (p.passed) [text, kind] = ['ПАС', 'passed'];
-    else if (p.waiting) [text, kind] = [role === 'attacker' && !d.taking ? '⚔ БИТО?' : 'ДУМАЕТ', 'thinking'];
+    if (p.passed) [text, kind] = ['Пас', 'passed'];
+    else if (p.waiting) [text, kind] = [role === 'attacker' && !d.taking ? '⚔ Бито?' : 'Думает', 'thinking'];
     else if (role === 'thrower') [text, kind] = ['', ''];
   }
   const waitingOnThem = d?.phase === 'play' && (
@@ -193,9 +194,9 @@ function seatEl(p, s) {
 
 function stage(s) {
   const d = s.deal;
-  if (!d) return ['ПАРТИЯ', ''];
-  if (d.phase === 'over') return [d.result?.aborted ? 'ПРЕРВАНА' : 'ИТОГ', 'show'];
-  return [`ПАРТИЯ ${d.no}`, ''];
+  if (!d) return ['Партия', ''];
+  if (d.phase === 'over') return [d.result?.aborted ? 'Прервана' : 'Итог', 'show'];
+  return [`Партия ${d.no}`, ''];
 }
 
 /** Сукно; оформление стола хоста — слоями внутри него (под сиденьями и картами). */
@@ -318,7 +319,7 @@ function heroEl(s) {
   const L = s.legal;
   if (!me.inDeal) {
     return h('div.hero.dk-hero',
-      h('div.dk-role.watch', me.kicked ? 'ХОСТ УДАЛИЛ ВАС' : 'ВЫ СМОТРИТЕ'),
+      h('div.dk-role.watch', me.kicked ? 'Хост удалил вас' : 'Вы смотрите'),
       h('div.dk-hand.none', me.seated ? 'Вас сдадут со следующей партии' : 'Сядьте — сдадут со следующей партии'));
   }
   const role = roleText(s);
@@ -378,21 +379,21 @@ function roleText(s) {
   const L = s.legal;
   const me = s.me;
   if (d.phase === 'over') {
-    if (d.result?.aborted) return { text: 'ПАРТИЯ ПРЕРВАНА' };
-    if (d.result?.foolSeat === me.seat) return { text: '🤡 ВЫ ДУРАК', kind: 'fool' };
-    return { text: d.result?.draw ? 'НИЧЬЯ' : 'ВЫ НЕ ДУРАК 🎉', kind: 'won' };
+    if (d.result?.aborted) return { text: 'Партия прервана' };
+    if (d.result?.foolSeat === me.seat) return { text: '🤡 Вы дурак', kind: 'fool' };
+    return { text: d.result?.draw ? 'Ничья' : 'Вы не дурак 🎉', kind: 'won' };
   }
-  if (me.role === 'out') return { text: 'ВЫ ВЫШЛИ — ждём остальных', kind: 'out' };
-  if (L?.lead) return { text: `ВЫ ХОДИТЕ · на ${nameAt(s, d.defenderSeat)}`, kind: 'att' };
+  if (me.role === 'out') return { text: 'Вы вышли — ждём остальных', kind: 'out' };
+  if (L?.lead) return { text: `Вы ходите · на ${nameAt(s, d.defenderSeat)}`, kind: 'att' };
   if (me.seat === d.defenderSeat) {
-    if (d.taking) return { text: 'ВЫ БЕРЁТЕ', kind: 'def' };
-    if (d.covered) return { text: 'ВЫ ОТБИЛИСЬ — ждём «бито»', kind: 'def' };
-    return { text: 'ВЫ ОТБИВАЕТЕСЬ', kind: 'def' };
+    if (d.taking) return { text: 'Вы берёте', kind: 'def' };
+    if (d.covered) return { text: 'Вы отбились — ждём «бито»', kind: 'def' };
+    return { text: 'Вы отбиваетесь', kind: 'def' };
   }
-  if (L?.attack?.length) return { text: d.taking ? 'МОЖНО ПОДКИНУТЬ ВДОГОНКУ' : 'МОЖНО ПОДКИНУТЬ', kind: 'att' };
-  if (L?.pass) return { text: `НЕЧЕГО ПОДКИНУТЬ? — «${L.passLabel.toUpperCase()}»`, kind: 'att' };
+  if (L?.attack?.length) return { text: d.taking ? 'Можно подкинуть вдогонку' : 'Можно подкинуть', kind: 'att' };
+  if (L?.pass) return { text: `Нечего подкинуть? — «${L.passLabel}»`, kind: 'att' };
   if (!d.table.length) return { text: `Ходит ${nameAt(s, d.attackerSeat)}` };
-  return { text: me.role === 'attacker' ? 'ВЫ ХОДИТЕ' : 'ВЫ ПОДКИДЫВАЕТЕ' };
+  return { text: me.role === 'attacker' ? 'Вы ходите' : 'Вы подкидываете' };
 }
 
 /* ------------------------------------------------------------- actions */
@@ -525,7 +526,7 @@ function panelEl(s) {
       return panel;
     }
     if (s.canNext) {
-      panel.append(animateOnce(h('button.btn.primary.wide.lg', { onclick: () => { haptic.tap(); send({ t: 'next' }); } }, 'Следующая партия'),
+      panel.append(animateOnce(h('button.btn.primary.wide.lg', { onclick: () => { haptic.tap(); send({ t: 'next' }); } }, 'Ещё партия'),
         `dknext:${d.no}`, [{ transform: 'translateY(18px)', opacity: 0, offset: 0 }], { duration: 420, delay: 700 }));
       if (net.busy) panel.classList.add('busy');
       return panel;
@@ -540,13 +541,13 @@ function panelEl(s) {
     return note(lineText(s));
   }
   if (L) {
-    if (L.take) panel.append(h('button.btn.danger', { onclick: () => play({ t: 'take' }) }, 'ВЗЯТЬ', h('small', 'карты со стола — себе')));
+    if (L.take) panel.append(h('button.btn.danger', { onclick: () => play({ t: 'take' }) }, 'Взять', h('small', 'карты со стола — себе')));
     if (L.transfer?.length) {
       panel.append(h('button.btn.gold', { onclick: () => {
         const card = L.transfer.includes(picked) ? picked : L.transfer.length === 1 ? L.transfer[0] : null;
         if (!card) return toast('Выберите карту для перевода');
         play({ t: 'transfer', card });
-      } }, 'ПЕРЕВЕСТИ', h('small', L.transfer.length === 1 ? label(L.transfer[0]) : 'картой того же достоинства')));
+      } }, 'Перевести', h('small', L.transfer.length === 1 ? label(L.transfer[0]) : 'картой того же достоинства')));
     }
     // «Бито» и «Пас» — одна и та же кнопка: «я больше ничего не добавляю».
     // Разные слова потому, что для ходившего это «бито», а для
@@ -556,7 +557,7 @@ function panelEl(s) {
       const bito = L.passLabel === 'Бито';
       const more = !!L.attack?.length;
       panel.append(h(`button.btn${bito ? '.primary' : ''}`, { onclick: () => play({ t: 'pass' }) },
-        L.passLabel.toUpperCase(),
+        L.passLabel,
         h('small', bito
           ? (more ? 'закрыть кон — или подкиньте ещё' : 'закрыть кон, карты в биту')
           : (more ? 'ничего не добавляю — или подкиньте' : 'подкидывать нечем'))));
@@ -806,7 +807,7 @@ function openMenu() {
       else if (s.room.status === 'playing' && !s.rankedActive) item('Завершить игру', 'итоги — на экране', confirmFinish, 'danger');
     }
     if (me.isHost && !s.ranked) {
-      items.push(h('div.section-label', 'Хост'));
+      items.push(h('div.section-label', 'Управление столом'));
       item('Настройки', 'вариант, таймер хода', openSettings);
       if (live) item('Прервать партию', 'не засчитается; например, кто-то уснул', () => confirmAbort(), 'danger');
       item('Передать права хоста', null, () => openPlayers('host'));
@@ -882,16 +883,10 @@ function confirmFinish() {
 }
 
 function openPlayers(kind) {
-  const titles = { host: 'Передать права хоста', kick: 'Удалить игрока' };
-  showSheet(`players-${kind}`, () => {
-    const list = state.players.filter((p) => !p.isMe && (p.seated || p.inDeal));
-    return h('div',
-      h('h3', titles[kind]),
-      h('div.sub', kind === 'kick' ? 'Если идёт партия — она прервётся и не засчитается.' : 'Хост меняет настройки и завершает игру.'),
-      h('div.menu-list', list.map((p) => h(`button.menu-item${kind === 'kick' ? '.danger' : ''}`, {
-        onclick: () => { send({ t: kind, seat: p.seat }, { lock: false }); closeSheet(); },
-      }, p.name, h('small', p.games ? `дурак ${p.fools} из ${p.games}` : 'ещё не играл')))),
-    );
+  const live = state.deal && state.deal.phase !== 'over';
+  openHostPlayers(() => state, kind, {
+    about: live ? 'Идёт партия — она прервётся и не засчитается.' : 'Место за столом освободится.',
+    sub: (p) => (p.games ? `дурак ${p.fools} из ${p.games}` : 'ещё не играл'),
   });
 }
 

@@ -32,6 +32,7 @@ import {
   refreshSheet, avatar, toast, REDUCED,
 } from '../ui.js';
 import { confirmDrop } from '../drop.js';
+import { openHostPlayers } from '../host.js';
 import { net, bus, send } from '../net.js';
 import { avatarEl } from '../profile.js';
 import { chatMenuItem } from '../chat.js';
@@ -177,7 +178,7 @@ function renderLobby() {
       + `кто остался с картами последним — последний. Осталась одна карта — жмите «${s.room.shout}», иначе поймают.`),
     notifyHint(),
     me.isHost && !s.ranked ? h('button.menu-item', { onclick: openSettings }, 'Настройки', h('small', 'накопление, таймер хода')) : null,
-    me.isHost && !s.ranked ? h('button.menu-item', { onclick: openMenu }, 'Хост', h('small', 'удалить, передать')) : null,
+    me.isHost && !s.ranked ? h('button.menu-item', { onclick: openMenu }, 'Управление столом', h('small', 'удалить, передать')) : null,
   );
   const actions = h('div.panel');
   if (me.kicked) actions.append(h('div.hint', 'Хост удалил вас из этой игры.'));
@@ -199,7 +200,7 @@ function renderTable() {
   const s = state;
   const d = s.deal;
   const top = h('div.top',
-    animateOnce(h('div.stage', d ? `ПАРТИЯ ${d.no}` : 'ПАРТИЯ'), `clstage:${d?.no}`,
+    animateOnce(h('div.stage', d ? `Партия ${d.no}` : 'Партия'), `clstage:${d?.no}`,
       [{ transform: 'scale(0.55)', opacity: 0, offset: 0 }], { duration: 420 }),
     h('div.top-meta', d ? [h('span', 'цвет '), colorWord(d.color)] : null),
     h('button.icon-btn', { onclick: openMenu, 'aria-label': 'Меню' }, '⋯'),
@@ -272,7 +273,7 @@ function middleEl(s) {
   // «Нечего положить» — колода пульсирует: бей по ней. Ноль раздумий.
   const mustDraw = !!L?.myTurn && !!L?.draw && !L?.play.length;
   const deck = h(`div.cl-deck${mustDraw ? '.pulse' : ''}${d.deck ? '' : '.empty'}`,
-    { onclick: mustDraw ? onDrawTap : null },
+    { onclick: mustDraw ? onDrawTap : onDeckTap },
     d.deck ? h('div.cl-stack', deckBackImg(look, 'b2') ?? backImg('b2'), deckBackImg(look, 'b1') ?? backImg('b1'), deckBackImg(look, 'b0') ?? backImg('b0')) : h('div.cl-deck-empty', 'пусто'),
     h('span.cl-deck-n.num', String(d.deck)));
 
@@ -360,7 +361,7 @@ function heroEl(s) {
   const L = s.legal;
   if (!me.inDeal) {
     return h('div.hero.cl-hero',
-      h('div.cl-role.watch', me.kicked ? 'ХОСТ УДАЛИЛ ВАС' : 'ВЫ СМОТРИТЕ'),
+      h('div.cl-role.watch', me.kicked ? 'Хост удалил вас' : 'Вы смотрите'),
       h('div.cl-hand.none', me.seated ? 'Вас сдадут со следующей партии' : 'Сядьте — сдадут со следующей партии'));
   }
   if (d?.phase === 'over') {
@@ -385,8 +386,8 @@ function heroEl(s) {
       'data-card': c,
       'aria-label': label(c) + (up ? ', можно положить' : ''),
       onpointerdown: up ? (ev) => onHold(ev, c, i) : null,
-      // Нажатие на приглушённую карту не делает ничего — и не ругается.
-      onclick: up ? null : (ev) => ev.preventDefault(),
+      // Приглушённая карта не играется, но и не молчит: короткая причина (UX-10).
+      onclick: up ? null : (ev) => { ev.preventDefault(); toast(whyNot(), 1800); },
     }, img);
     return dealIn(btn, c, i, s);
   };
@@ -418,17 +419,17 @@ function roleText(s) {
   const L = s.legal;
   const me = s.me;
   if (d.phase === 'over') {
-    if (d.result?.aborted) return 'ПАРТИЯ ПРЕРВАНА';
-    if (d.result?.loserSeat === me.seat) return 'ВЫ ПОСЛЕДНИЙ';
+    if (d.result?.aborted) return 'Партия прервана';
+    if (d.result?.loserSeat === me.seat) return 'Вы последний';
     const place = d.result?.places?.indexOf(me.seat) ?? -1;
-    return place === 0 ? 'ВЫ ВЫШЛИ ПЕРВЫМ 🎉' : place > 0 ? `ВЫ ${place + 1}-Й` : 'ПАРТИЯ ОКОНЧЕНА';
+    return place === 0 ? 'Вы вышли первым 🎉' : place > 0 ? `Вы ${place + 1}-й` : 'Партия окончена';
   }
-  if (me.role === 'out') return 'ВЫ ВЫШЛИ — ждём остальных';
+  if (me.role === 'out') return 'Вы вышли — ждём остальных';
   if (!L?.myTurn) return `Ходит ${nameAt(s, d.turnSeat)}`;
-  if (d.pending) return `НА ВАС +${d.pending} — кройте или берите`;
-  if (d.drawn) return 'ВЗЯЛИ КАРТУ — сыграйте её или передайте ход';
-  if (!L.play.length) return 'НЕЧЕГО ПОЛОЖИТЬ — берите из колоды';
-  return 'ВАШ ХОД';
+  if (d.pending) return `На вас +${d.pending} — кройте или берите`;
+  if (d.drawn) return 'Взяли карту — сыграйте её или передайте ход';
+  if (!L.play.length) return 'Нечего положить — берите из колоды';
+  return 'Ваш ход';
 }
 
 /** Карта, приехавшая в руку, прилетает на СВОЁ место — видно, куда она встала. */
@@ -570,6 +571,22 @@ function openColorSheet(card) {
   });
 }
 
+/** Почему сейчас нельзя: словами, по тому, что прислал сервер. */
+function whyNot() {
+  const s = state;
+  if (!s.legal?.myTurn) return `Сейчас ходит ${nameAt(s, s.deal.turnSeat)}`;
+  if (s.deal.pending) return `На вас +${s.deal.pending}: кройте подходящей или берите`;
+  if (s.deal.drawn) return 'Сыграйте взятую карту или передайте ход';
+  return 'Не подходит: нужен тот же цвет, число или знак';
+}
+
+/** Тап по колоде, когда брать нельзя. */
+function onDeckTap() {
+  const s = state;
+  if (!s.me.inDeal || s.deal?.phase === 'over') return;
+  toast(!s.legal?.myTurn ? whyNot() : s.legal.draw ? 'Есть чем ходить — а взять можно кнопкой внизу' : 'Есть чем ходить — колода не нужна', 1800);
+}
+
 function onDrawTap() {
   const s = state;
   if (!s.legal?.draw) return;
@@ -586,7 +603,7 @@ function panelEl(s) {
   if (net.busy) p.classList.add('busy');
 
   if (d?.phase === 'over') {
-    if (s.canNext) p.append(h('button.btn.primary.lg', { onclick: () => { haptic.tap(); send({ t: 'next' }); } }, '🎨 Ещё партию'));
+    if (s.canNext) p.append(h('button.btn.primary.lg', { onclick: () => { haptic.tap(); send({ t: 'next' }); } }, 'Ещё партия'));
     if (s.me.isHost) p.append(h('button.btn', { onclick: confirmFinish }, 'Завершить игру'));
     if (!s.canNext && !s.me.isHost) p.append(h('div.hint', 'Ждём, пока сдадут следующую.'));
     return p;
@@ -639,7 +656,7 @@ function renderResults() {
           h('div.who', h('div.nm', r.frame ? avatarEl({ name: r.name, frame: r.frame }, 'sm') : null, nameWithMark(r.name, r.frame, r.badge) ?? r.name), lineFor(s, r) ? h('div.sub2', lineFor(s, r)) : null),
           h('b.num', `${r.wins} / ${r.last}`)))
         : h('div.hint', 'Ни одной партии не сыграно.')),
-      h('div.hint', 'Слева — место, справа «вышел первым / остался последним».'),
+      rows.length === 0 ? null : h('div.hint', 'Слева — место, справа «вышел первым / остался последним».'),
     ),
     s.solo
       ? h('div.panel',
@@ -673,12 +690,15 @@ function openMenu() {
       // С ботами — только играть: ни настроек, ни прерываний; конец — на экране.
       (s.solo || s.ranked) ? h('button.menu-item', { onclick: () => { closeSheet(); send({ t: 'hub' }, { lock: false }); } }, s.hubLabel || '← Игры с ботами', h('small', 'партию можно будет продолжить')) : null,
       me.isHost && !s.solo && !s.ranked ? h('button.menu-item', { onclick: openSettings }, 'Настройки', h('small', 'накопление, таймер')) : null,
+      !s.solo && !me.notify && s.bot ? h('button.menu-item', { onclick: () => tg.openTelegramLink(`https://t.me/${s.bot}?start=notify`) }, '🔔 Напоминать о ходе', h('small', 'нажмите Start у бота')) : null,
+      me.isHost && !s.solo && !s.ranked ? h('button.menu-item', { onclick: () => openPlayers('host') }, 'Передать права хоста') : null,
+      me.isHost && !s.solo && !s.ranked ? h('button.menu-item', { onclick: () => openPlayers('kick') }, 'Удалить игрока', s.deal?.phase === 'play' ? h('small', 'его карты выйдут из партии') : null) : null,
       me.isHost && !s.solo && !s.ranked && s.deal?.phase === 'play'
         ? h('button.menu-item.danger', { onclick: confirmAbort }, 'Прервать партию', h('small', 'она не засчитается')) : null,
       s.ranked && me.isHost && s.room.status === 'lobby' ? h('button.menu-item.danger', { onclick: closeRankedLobby }, 'Закрыть стол') : null,
       me.isHost && (!s.ranked || (s.room.status === 'playing' && !s.rankedActive)) ? h('button.menu-item.danger', { onclick: confirmFinish }, 'Завершить игру', h('small', s.solo || s.ranked ? 'итоги — на экране' : 'итоги в группу')) : null,
       me.isHost && !s.solo && !s.ranked ? h('button.menu-item.danger', { onclick: confirmDrop }, 'Удалить игру', h('small', 'без итогов и рейтинга')) : null,
-      h('button.btn', { onclick: () => closeSheet(true) }, 'Закрыть'));
+      );
   });
 }
 
@@ -744,16 +764,24 @@ function confirmAbort() {
   showSheet('abort', () => h('div.sheet-body',
     h('h3', 'Прервать партию?'),
     h('div.hint', 'Партия не засчитается никому. Карты уйдут в сброс.'),
-    h('button.btn.danger.lg', { onclick: () => { closeSheet(); send({ t: 'abort' }); } }, 'Прервать'),
-    h('button.btn', { onclick: () => closeSheet(true) }, 'Отмена')));
+    h('div.grid2',
+      h('button.btn', { onclick: () => closeSheet(true) }, 'Отмена'),
+      h('button.btn.danger', { onclick: () => { closeSheet(); send({ t: 'abort' }); } }, 'Прервать'))));
+}
+
+function openPlayers(kind) {
+  openHostPlayers(() => state, kind, {
+    about: state.deal?.phase === 'play' ? 'Он выйдет из идущей партии; если играли двое — партия прервётся.' : 'Место за столом освободится.',
+  });
 }
 
 function confirmFinish() {
   showSheet('finish', () => h('div.sheet-body',
     h('h3', 'Завершить игру?'),
     h('div.hint', state.solo || state.ranked ? 'Открытую партию это снимет — она не засчитается.' : 'Итоги уйдут в группу. Открытую партию это снимет — она не засчитается.'),
-    h('button.btn.danger.lg', { onclick: () => { closeSheet(); send({ t: 'finish' }); } }, 'Завершить'),
-    h('button.btn', { onclick: () => closeSheet(true) }, 'Отмена')));
+    h('div.grid2',
+      h('button.btn', { onclick: () => closeSheet(true) }, 'Отмена'),
+      h('button.btn.danger', { onclick: () => { closeSheet(); send({ t: 'finish' }); } }, 'Завершить'))));
 }
 
 export { openSettings, openMenu };

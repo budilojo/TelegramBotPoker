@@ -136,7 +136,8 @@ function extraRows(s) {
     type: 'button', 'aria-pressed': String(snap.talismanHidden), disabled: !!snap.busy || snap.link !== 'ok',
     onclick: () => collectionsStore.hideTalisman(!snap.talismanHidden),
   }, h('div.set-body', h('div.set-title', 'Скрывать талисман за столом'),
-    h('div.set-sub', snap.talismanHidden ? 'Талисман скрыт' : 'Талисман виден, если надет'))));
+    h('div.set-sub', snap.talismanHidden ? 'Талисман скрыт' : 'Талисман виден, если надет')),
+  h('span.set-state', { 'aria-hidden': 'true' }, snap.talismanHidden ? 'Вкл' : 'Выкл')));
   return rows.length ? [h('section.set-block.set-extra', rows)] : [];
 }
 

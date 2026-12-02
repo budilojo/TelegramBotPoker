@@ -18,6 +18,7 @@ import {
   flyChips, muck, celebrate, edgeGlow, toast, ringSvg, showSheet, closeSheet, refreshSheet, currentSheet,
 } from '../ui.js';
 import { closeRankedLobby, dropItem } from '../drop.js';
+import { openHostPlayers } from '../host.js';
 import { net, bus, send, serverNow } from '../net.js';
 import { chatMenuItem } from '../chat.js';
 import { shopMenuItem } from '../collections/menu.js';
@@ -231,7 +232,7 @@ function renderLobby() {
       : null,
     notifyHint(),
     me.isHost && !s.ranked ? h('button.menu-item', { onclick: openSettings }, 'Настройки стола', h('small', 'стек, блайнды, таймер, карты')) : null,
-    me.isHost && !s.ranked ? h('button.menu-item', { onclick: openMenu }, 'Хост', h('small', 'роли, удалить, передать')) : null,
+    me.isHost && !s.ranked ? h('button.menu-item', { onclick: openMenu }, 'Управление столом', h('small', 'роли, удалить, передать')) : null,
   );
 
   const actions = h('div.panel');
@@ -261,7 +262,7 @@ function notifyHint() {
 function plateText(p, s) {
   const a = p.amount ? ` ${fmt(p.amount)}` : '';
   switch (p.status) {
-    case 'turn': return 'ХОД';
+    case 'turn': return 'Ход';
     // Слова ходов — по-английски, как в любом покерном клиенте (просьба владельца).
     case 'bet': return `Bet${a}`;
     case 'raise': return `Raise${a}`;
@@ -271,10 +272,10 @@ function plateText(p, s) {
     case 'allin': return `All-in${a}`;
     case 'sb': return `SB${a}`;
     case 'bb': return `BB${a}`;
-    case 'wait': return 'ЖДЁТ';
-    case 'out': return 'ПРОПУСК';
-    case 'broke': return 'БЕЗ ФИШЕК';
-    case 'left': return 'ВЫШЕЛ';
+    case 'wait': return 'Ждёт';
+    case 'out': return 'Пропуск';
+    case 'broke': return 'Без фишек';
+    case 'left': return 'Вышел';
     // Обычным текстом, а не капслоком: «не показал» — это сноска к
     // результату, а не сам результат, и кричать ей не о чем. Капслока в
     // типографике кита нет вовсе.
@@ -414,7 +415,7 @@ function seatEl(p, s) {
 
 function stageLabel(s) {
   const hd = s.hand;
-  if (s.room.status === 'paused') return ['ПАУЗА', 'paused'];
+  if (s.room.status === 'paused') return ['Пауза', 'paused'];
   if (!hd) return ['—', ''];
   if (hd.revealing) return ['All-in', 'show'];
   if (hd.phase === 'showdown') return ['Вскрытие', 'show'];
@@ -820,7 +821,7 @@ function heroEl(s) {
   const info = h('div.hero-info');
   if (myTurn) {
     const urgent = hd.deadline && hd.deadline - serverNow() < 10_000;
-    info.append(animateOnce(h(`div.your-turn${urgent ? '.urgent' : ''}`, 'ВАШ ХОД', hd.deadline ? h('span.num', { 'data-count': hd.deadline }) : null),
+    info.append(animateOnce(h(`div.your-turn${urgent ? '.urgent' : ''}`, 'Ваш ход', hd.deadline ? h('span.num', { 'data-count': hd.deadline }) : null),
       `yt:${turnId}`, [{ transform: 'scale(0.5)', opacity: 0, offset: 0 }, { transform: 'scale(1.12)', opacity: 1, offset: 0.6 }], { duration: 420 }));
   }
   info.append(h('div.talisman-label', talismanImg(s.talisman, 'poker'), h('div.hero-name', mine.name)));
@@ -1267,7 +1268,7 @@ function openMenu() {
       return h('div', h('h3', 'Меню'), h('div.sub', 'Игра с ботами'), h('div.menu-list', items));
     }
     if (!(s.ranked && me.isHost) && me.seated && !me.sittingOut && me.role === 'player' && s.room.status !== 'lobby') {
-      item('Встать из-за стола', me.inHand && !me.folded ? 'ваши карты будут сброшены' : 'пропускать раздачи', () => { closeSheet(); send({ t: 'leave' }); });
+      item('Встать из-за стола', me.inHand && !me.folded ? 'ваши карты будут сброшены' : 'пропускать раздачи', me.inHand && !me.folded ? confirmStand : () => { closeSheet(); send({ t: 'leave' }); });
     } else if (!me.kicked && me.role !== 'dealer' && (me.sittingOut || !me.seated)) {
       item('Сесть за стол', 'со следующей раздачи', () => { closeSheet(); send({ t: 'sit' }); });
     }
@@ -1280,7 +1281,7 @@ function openMenu() {
       else if (s.room.status === 'playing' && !s.rankedActive) item('Завершить игру', 'итоги — на экране', confirmFinish, 'danger');
     }
     if (me.isHost && !s.ranked) {
-      items.push(h('div.section-label', 'Хост'));
+      items.push(h('div.section-label', 'Управление столом'));
       item('Настройки стола', 'блайнды, таймер, карты', openSettings);
       if (s.room.status !== 'lobby') item('Докупка', 'стартовый стек игроку', () => openPlayers('rebuy'));
       if (s.room.cards === 'live') item('Роли', 'кто дилер', openRoles);
@@ -1296,6 +1297,19 @@ function openMenu() {
   });
 }
 
+/** Рука в игре: «Встать» сбрасывает карты — переспрашиваем (UX-05). */
+function confirmStand() {
+  showSheet('stand', () => {
+    if (!state.me.inHand || state.me.folded) return null;
+    return h('div',
+      h('h3', 'Встать из-за стола?'),
+      h('div.sub', 'Ваши карты будут сброшены, поставленные фишки останутся в банке.'),
+      h('div.grid2',
+        h('button.btn', { onclick: () => closeSheet() }, 'Остаться'),
+        h('button.btn.danger', { onclick: () => { closeSheet(); send({ t: 'leave' }); } }, 'Встать')));
+  });
+}
+
 function confirmFinish() {
   showSheet('finish', () => h('div',
     h('h3', 'Завершить игру?'),
@@ -1307,20 +1321,18 @@ function confirmFinish() {
 }
 
 function openPlayers(kind) {
-  const titles = { rebuy: 'Докупка', host: 'Передать права хоста', kick: 'Удалить игрока' };
-  showSheet(`players-${kind}`, () => {
+  if (kind !== 'rebuy') {
+    return openHostPlayers(() => state, kind, { about: 'Фишки в банке останутся в банке, результат — в итогах.', sub: (p) => fmt(p.stack) });
+  }
+  showSheet('players-rebuy', () => {
     const s = state;
-    const list = s.players.filter((p) => (kind === 'rebuy' ? p.role === 'player' : !p.isMe) && p.status !== 'left');
     const step = s.room.settings.startingStack;
     return h('div',
-      h('h3', titles[kind]),
-      h('div.sub', kind === 'rebuy' ? `+${fmt(step)} фишек — идёт и в стек, и в бай-ин` : kind === 'kick' ? 'Фишки в банке останутся в банке, результат — в итогах.' : 'Хост управляет настройками и завершением игры.'),
-      h('div.menu-list', list.map((p) => h(`button.menu-item${kind === 'kick' ? '.danger' : ''}`, {
-        onclick: () => {
-          send({ t: kind, seat: p.seat }, { lock: false });
-          if (kind !== 'rebuy') closeSheet();
-        },
-      }, p.name, h('small.num', kind === 'rebuy' ? `${fmt(p.stack)} → ${fmt(p.stack + step)}` : fmt(p.stack))))),
+      h('h3', 'Докупка'),
+      h('div.sub', `+${fmt(step)} фишек — идёт и в стек, и в бай-ин`),
+      h('div.menu-list', s.players.filter((p) => p.role === 'player' && p.status !== 'left').map((p) => h('button.menu-item', {
+        onclick: () => send({ t: 'rebuy', seat: p.seat }, { lock: false }),
+      }, p.name, h('small.num', `${fmt(p.stack)} → ${fmt(p.stack + step)}`)))),
     );
   });
 }

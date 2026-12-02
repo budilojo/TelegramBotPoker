@@ -25,7 +25,8 @@ import { emptySeat } from '../invite.js';
 import {
   tg, $app, h, haptic, toast, showSheet, closeSheet, refreshSheet, avatar, animateOnce, REDUCED,
 } from '../ui.js';
-import { closeRankedLobby, dropItem } from '../drop.js';
+import { closeRankedLobby, confirmDrop, dropItem } from '../drop.js';
+import { openHostMenu, openHostPlayers } from '../host.js';
 import { net, bus, send } from '../net.js';
 import { avatarEl } from '../profile.js';
 import { placesOf, resultRow, gamesRu } from '../results.js';
@@ -131,7 +132,7 @@ function renderLobby() {
     h('div.hint', 'Партия на двоих. Кто ходит первым — решат кости. Остальные из группы смогут смотреть.'),
     notifyHint(),
     me.isHost && !s.ranked ? h('button.menu-item', { onclick: openSettings }, 'Настройки', h('small', 'часы, цвет')) : null,
-    me.isHost && !s.ranked ? h('button.menu-item', { onclick: () => openPlayers('host') }, 'Хост', h('small', 'удалить, передать')) : null,
+    me.isHost && !s.ranked ? h('button.menu-item', { onclick: () => openHostMenu(openPlayers, confirmDrop) }, 'Управление столом', h('small', 'удалить, передать')) : null,
     s.hub && !s.solo ? h('button.menu-item', { onclick: newLobby }, '+ Новое лобби', h('small', 'ещё один стол с теми же настройками')) : null,
   );
   const actions = h('div.panel');
@@ -503,7 +504,7 @@ function openMenu() {
       else if (s.room.status === 'playing' && !s.rankedActive) item('Завершить игру', 'итоги — на экране', confirmFinish, 'danger');
     }
     if (me.isHost && !s.ranked) {
-      items.push(h('div.section-label', 'Хост'));
+      items.push(h('div.section-label', 'Управление столом'));
       if (!live) item('Настройки', 'часы, цвет', openSettings);
       item('Передать права хоста', null, () => openPlayers('host'));
       item('Удалить игрока', live ? 'партия отменится' : null, () => openPlayers('kick'));
@@ -596,19 +597,8 @@ function confirmFinish() {
 }
 
 function openPlayers(kind) {
-  const titles = { host: 'Передать права хоста', kick: 'Удалить игрока' };
-  showSheet(`players-${kind}`, () => {
-    const list = state.players.filter((p) => !p.isMe && p.seated);
-    return h('div',
-      h('h3', titles[kind]),
-      h('div.sub', kind === 'kick' ? 'Если идёт партия — она отменится.' : 'Хост меняет настройки и завершает игру.'),
-      list.length
-        ? h('div.menu-list', list.map((p) => h(`button.menu-item${kind === 'kick' ? '.danger' : ''}`, {
-          onclick: () => { send({ t: kind, seat: p.seat }, { lock: false }); closeSheet(); },
-        }, p.name)))
-        : h('div.hint', 'Кроме вас, за доской никого нет.'),
-    );
-  });
+  const live = state.match && !state.match.over;
+  openHostPlayers(() => state, kind, { about: live ? 'Идёт партия — она отменится и не засчитается.' : 'Место за столом освободится.' });
 }
 
 /** Что спрашивают при создании стола. */
