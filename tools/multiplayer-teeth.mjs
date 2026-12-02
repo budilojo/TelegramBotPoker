@@ -15,7 +15,7 @@ const cases = [
   ['пакет предыдущей партии снова принимается', 'bot/hub.js', 'game.positionActions?.includes(msg.t) && Number.isInteger(msg.seq) && msg.seq !== room.seq', 'false', testArgs, 'старый пакет предыдущей партии'],
   ['пакет старой партии с новой seq принимается', 'bot/hub.js', 'Number.isInteger(msg.matchNo) && msg.matchNo !== room.match?.no', 'false', testArgs, 'старый номер партии'],
   ...['chess', 'checkers', 'nardy', 'battleship'].map((g) => [
-    `${g}: Telegram id в публичном счёте`, `bot/games/${g}/view.js`, 'score: score(room).map(({ id, ...row }) => row),', 'score: score(room),', testArgs, 'Telegram id не нужен в публичном счёте',
+    `${g}: Telegram id в публичном счёте`, `bot/games/${g}/view.js`, 'score: score(room).map(({ id, ...row }) => ({ ...row, frame: frameOf(room, id), badge: badgeOf(room, id) })),', 'score: score(room).map((row) => ({ ...row, frame: frameOf(room, row.id), badge: badgeOf(room, row.id) })),', testArgs, 'Telegram id не нужен в публичном счёте',
   ]),
   ['клиент перестал передавать seq', 'miniapp/net.js', 'ws.send(JSON.stringify(packet));', 'ws.send(JSON.stringify(msg));', ['--disable-warning=ExperimentalWarning', 'tools/e2e-multiplayer.mjs'], 'клиент передал версию стола'],
 ];
