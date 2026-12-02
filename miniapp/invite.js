@@ -23,9 +23,8 @@ export const nameCls = (name) => (String(name ?? '').split(/[\s-]+/).some((w) =>
 /** Пустое место: кнопка «Пригласить», если можно, иначе просто «свободно». */
 export function emptySeat(state) {
   if (!state?.canInvite) return h('div.lseat.empty', h('div.av', '+'), h('div.nm', 'свободно'));
-  // Сетка в 4 колонки (покер, UNOQ) на 320 px даёт месту ~58 px: «Пригласить» там слипается
-  // с соседним, поэтому подпись короче; для чтецов и подсказки — полное «Пригласить за стол».
-  const tight = (state.room?.maxSeats ?? 0) > 6;
+  // Одно слово во всех играх (U-04). Раньше в сетке на 4 колонки было «Позвать»: на 320 px месту
+  // доставалось ~58 px; теперь на экранах уже 380 px мест три в ряд (~80 px) — «Пригласить» помещается.
   return h('button.lseat.empty.invite', { type: 'button', onclick: invite, 'aria-label': 'Пригласить за стол' },
-    h('div.av', '+'), h('div.nm', tight ? 'Позвать' : 'Пригласить'));
+    h('div.av', '+'), h('div.nm', 'Пригласить'));
 }
