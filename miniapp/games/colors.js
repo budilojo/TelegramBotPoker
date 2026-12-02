@@ -465,8 +465,8 @@ function restoreHandScroll() {
 
 /**
  * Палец закрывает карту целиком — поэтому карта поднимается НАД пальцем и
- * увеличивается, пока его держат. Отпустил на ней — сыграл; увёл в сторону и
- * отпустил — отменил. Короткий тап проходит тем же путём.
+ * увеличивается, пока его держат. Отпустил на ней или над кучей — сыграл; увёл
+ * в сторону и отпустил — отменил. Короткий тап проходит тем же путём.
  */
 function onHold(ev, card, i) {
   const el = ev.currentTarget;
@@ -493,8 +493,11 @@ function onHold(ev, card, i) {
     el.removeEventListener('pointercancel', cancel);
     const r = held?.rect;
     const inside = r && e.clientX > r.left - 26 && e.clientX < r.right + 26 && e.clientY > r.top - 90 && e.clientY < r.bottom + 26;
+    // Донёс до кучи — тоже ход, как в дураке «тащить на стол» (UX-04); увёл в любую другую сторону — отмена.
+    const pile = document.querySelector('.cl-pile')?.getBoundingClientRect();
+    const onPile = pile && e.clientX >= pile.left && e.clientX <= pile.right && e.clientY >= pile.top && e.clientY <= pile.bottom;
     dropHeld();
-    if (inside) playCard(card);
+    if (inside || onPile) playCard(card);
   };
   const cancel = () => dropHeld();
   el.addEventListener('pointerup', up);
