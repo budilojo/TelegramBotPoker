@@ -286,7 +286,7 @@ button.bs-cell { cursor: pointer; }
 .bs-addr {
   text-align: center;
   color: var(--text-primary);
-  font: var(--k-w-semibold) var(--k-fs-section)/var(--k-lh-section) var(--k-font);
+  font: var(--k-w-semibold) var(--k-fs-component)/var(--k-lh-component) var(--k-font);
 }
 /* Потраченная клетка (уже стреляли, рядом с потопленным) — не кнопка, на касание не реагирует. */
 .bs-cell.spent { cursor: default; }
