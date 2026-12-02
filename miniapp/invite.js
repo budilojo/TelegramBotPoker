@@ -13,6 +13,13 @@ export function invite() {
   send({ t: 'invite' }, { lock: false });
 }
 
+/**
+ * Имя на месте в лобби: обычное — до двух строк, а с одним длинным словом («Константинопольский») — одной строкой
+ * с «…», чтобы слово не рвалось посреди. Класс `.one` к `div.nm`.
+ */
+export const LONG_WORD = 10;
+export const nameCls = (name) => (String(name ?? '').split(/[\s-]+/).some((w) => [...w].length > LONG_WORD) ? '.one' : '');
+
 /** Пустое место: кнопка «Пригласить», если можно, иначе просто «свободно». */
 export function emptySeat(state) {
   if (!state?.canInvite) return h('div.lseat.empty', h('div.av', '+'), h('div.nm', 'свободно'));

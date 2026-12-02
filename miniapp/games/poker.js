@@ -12,7 +12,7 @@
  *
  * Moved here from app.js as it was; the shell (app.js) now picks the screen.
  */
-import { emptySeat, invite } from '../invite.js';
+import { emptySeat, invite, nameCls } from '../invite.js';
 import {
   tg, $app, h, fmt, clamp, cardImg, backImg, initial, STAGE, haptic, REDUCED, counter, animateOnce, offsetTo, onRelayout, watchBox,
   flyChips, muck, celebrate, edgeGlow, toast, ringSvg, showSheet, closeSheet, refreshSheet, currentSheet,
@@ -207,7 +207,7 @@ function renderLobby() {
     slots.push(
       p
         ? animateOnce(
-          h(`div.lseat${p.isMe ? '.me' : ''}`, frameAvatar(withHost(avatarEl(p), p.isHost), p.frame), h('div.nm', nameWithMark(p.name, p.frame, p.badge) ?? p.name)),
+          h(`div.lseat${p.isMe ? '.me' : ''}`, frameAvatar(withHost(avatarEl(p), p.isHost), p.frame), h(`div.nm${nameCls(p.name)}`, nameWithMark(p.name, p.frame, p.badge) ?? p.name)),
           `lseat:${p.name}`, [{ transform: 'scale(0.4)', opacity: 0, offset: 0 }], { duration: 450, delay: i * 45 })
         : emptySeat(state)
     );
@@ -1230,7 +1230,7 @@ function openWinner() {
         ' — можно отметить нескольких, банк разделится'),
       h('div.pick-grid', pot.eligible.map((seat) => h(`button.pick${pot.winners.includes(seat) ? '.on' : ''}`, {
         onclick: () => { haptic.soft(); send({ t: 'pick', pot: f.potIndex, seat }, { lock: false }); },
-      }, avatarEl(state.players.find((q) => q.seat === seat) || { name: name(seat), hue: hue(seat) }), name(seat)))),
+      }, avatarEl(state.players.find((q) => q.seat === seat) || { name: name(seat), hue: hue(seat) }), h(`span.pick-nm${nameCls(name(seat))}`, name(seat))))),
       h('div.grid2',
         h('button.btn', { disabled: at <= 0, onclick: () => send({ t: 'potBack' }) }, '← Назад'),
         h('button.btn.primary', { disabled: !pot.winners.length, onclick: () => send({ t: 'potNext' }) }, at + 1 < f.steps.length ? 'Далее →' : 'Итог →')),

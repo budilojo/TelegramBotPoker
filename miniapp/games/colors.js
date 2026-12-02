@@ -1,5 +1,5 @@
 import { local as uxStorage } from '../storage.js';
-import { emptySeat } from '../invite.js';
+import { emptySeat, nameCls } from '../invite.js';
 import { closeRankedLobby } from '../drop.js';
 import { makeHolder, dressColorsFelt, nameWithMark, frameAvatar, deckBackImg } from '../collections/look-view.js';
 const lookHolder = makeHolder();
@@ -159,7 +159,7 @@ function renderLobby() {
   for (let i = 0; i < s.room.maxSeats; i++) {
     const p = seated[i];
     slots.push(p
-      ? animateOnce(h(`div.lseat${p.isMe ? '.me' : ''}`, withMark(avatarEl(p), p.isHost), h('div.nm', nameWithMark(p.name, p.frame, p.badge) ?? p.name)),
+      ? animateOnce(h(`div.lseat${p.isMe ? '.me' : ''}`, withMark(avatarEl(p), p.isHost), h(`div.nm${nameCls(p.name)}`, nameWithMark(p.name, p.frame, p.badge) ?? p.name)),
         `cllseat:${p.name}`, [{ transform: 'scale(0.4)', opacity: 0, offset: 0 }], { duration: 450, delay: i * 45 })
       : emptySeat(state));
   }
@@ -260,7 +260,7 @@ function seatEl(p, s) {
     h('div.pod', av,
       p.inDeal ? h('span.cl-count.num', String(p.count)) : null,
       p.alone ? h(`div.cl-one${p.called ? '.ok' : ''}`, p.called ? '✋' : '1') : null),
-    h('div.cl-plate', h('div.nm', nameWithMark(p.name, p.frame, p.badge) ?? p.name), sub ? h('div.sub2', sub) : null),
+    h('div.cl-plate', h(`div.nm${nameCls(p.name)}`, nameWithMark(p.name, p.frame, p.badge) ?? p.name), sub ? h('div.sub2', sub) : null),
   );
 }
 

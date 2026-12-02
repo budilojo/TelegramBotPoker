@@ -586,11 +586,16 @@ body:has(#chat-root:not([hidden])) .lobby { padding-bottom: 72px; }
 .lobby .sub { color: var(--muted); font-size: var(--k-fs-secondary); margin-top: 2px; }
 .box { background: var(--panel); border: 1px solid var(--line); border-radius: var(--k-r-lg); padding: var(--k-s16); }
 .seats-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px 6px; }
+/* На узком экране четыре места в ряд дают имени ~59 px — меньше, чем «Ростислав»; три — ~80 px. */
+@media (max-width: 380px) { .seats-grid:not(.duo):not(.six) { grid-template-columns: repeat(3, 1fr); } }
 .lseat { display: flex; flex-direction: column; align-items: center; gap: 5px; min-width: 0; }
 .lseat .av { width: 50px; height: 50px; font-size: var(--k-fs-section); }
 .lseat .nm { font-size: var(--k-fs-caption); max-width: min(84px, 100%); text-align: center; }
 /* Имя занимает до двух строк своей колонки и не налезает на соседа (T-16). */
 .lseat:not(.empty) .nm { white-space: normal; overflow-wrap: anywhere; line-height: 1.2; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+/* Одно длинное слово не рвётся посреди: одной строкой с «…» (как имя на столе). */
+.lseat .nm.one, .lseat .nm.one .gr-nm-t { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; overflow-wrap: normal; max-width: 100%; }
+.lseat .nm.one .gr-nm { display: flex; min-width: 0; }
 .lseat.empty .av { background: transparent; border: 1px dashed var(--line-hi); color: var(--faint); font-size: var(--k-fs-secondary); }
 .lseat.empty .nm { color: var(--faint); font-weight: 600; }
 .lseat.me .av { border-color: var(--accent); }
@@ -761,6 +766,8 @@ button.lseat.invite { background: none; border: 0; padding: 0; margin: 0; font: 
   font-size: var(--k-fs-component);
   overflow-wrap: anywhere; /* длинное имя переносится, соседний столбец не выталкивает (T-17) */
 }
+.pick-nm { max-width: 100%; }
+.pick-nm.one { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; overflow-wrap: normal; }
 .pick .av { width: 40px; height: 40px; font-size: var(--k-fs-component); }
 /* Выбранный победитель — зелёная рамка и приподнятая подложка: выбранное
    верное это как раз то, ради чего зелёный существует. */
